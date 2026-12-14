@@ -162,37 +162,62 @@
         });
     }
 
+    // 聞き取りの状態を必ず元に戻す（スマホでは「聞き終わった」の合図が来ないことがあるため、合図を待たずに戻す）
+    var guard = null;
+    function resetMic(msg) {
+        listening = false;
+        if (guard) { clearTimeout(guard); guard = null; }
+        $('vqMic').classList.remove('vq-on');
+        $('vqMicLabel').textContent = '押して話す';
+        if (msg) setStatus(msg);
+        else if ($('vqStatus').textContent === '聞いています…') setStatus('候補から品番を選んでください');
+    }
+    function stopMic() {
+        var r = rec; rec = null;
+        if (r) { r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (e) {} }
+        resetMic();
+    }
+
     function startListen() {
         if (!Rec) return;
-        if (listening) { rec.stop(); return; }
-        rec = new Rec();
-        rec.lang = 'ja-JP';
-        rec.interimResults = true;
-        rec.continuous = false;
+        if (listening) { stopMic(); return; }     // 2回目に押したら、その場で止めて元に戻す
+        stopMic();                                 // 前の聞き取りが残っていたら捨てる
+        var me = new Rec();
+        rec = me;
+        me.lang = 'ja-JP';
+        me.interimResults = true;
+        me.continuous = false;
         var base = $('vqText').value.trim();
-        rec.onresult = function (e) {
+        me.onresult = function (e) {
+            if (rec !== me) return;
             var t = '';
             for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
             $('vqText').value = (base ? base + ' ' : '') + t;
             renderCandidates();
         };
-        rec.onerror = function (e) {
-            setStatus(e.error === 'not-allowed' || e.error === 'service-not-allowed'
+        me.onerror = function (e) {
+            if (rec !== me) return;
+            rec = null;
+            resetMic(e.error === 'not-allowed' || e.error === 'service-not-allowed'
                 ? 'マイクが使えません。ブラウザの設定でマイクを許可してください。'
-                : '聞き取れませんでした。もう一度押して話してください。');
+                : e.error === 'no-speech' ? '声が聞こえませんでした。もう一度押して話してください。'
+                : '聞き取れませんでした（' + e.error + '）。もう一度押して話してください。');
         };
-        rec.onend = function () {
-            listening = false;
-            $('vqMic').classList.remove('vq-on');
-            $('vqMicLabel').textContent = '押して話す';
-            if ($('vqStatus').textContent === '聞いています…') setStatus('候補から品番を選んでください');
+        me.onend = function () {
+            if (rec !== me) return;
+            rec = null;
+            resetMic();
         };
         listening = true;
         $('vqMic').classList.add('vq-on');
         $('vqMicLabel').textContent = '聞いています（押すと止まる）';
         setStatus('聞いています…');
-        rec.start();
+        guard = setTimeout(function () { if (rec === me) stopMic(); }, 20000);  // 20秒たっても終わらなければ止める
+        try { me.start(); }
+        catch (e) { rec = null; resetMic('マイクを始められませんでした。もう一度押してください。'); }
     }
+    // ほかのアプリへ切り替えたら止めておく（戻ったときにボタンが固まらないように）
+    document.addEventListener('visibilitychange', function () { if (document.hidden && listening) stopMic(); });
 
     window.showVoiceDialog = function (keepPicked) {
         if (keepPicked !== true) picked = [];
@@ -200,6 +225,7 @@
         ['vqBukken', 'vqNouki'].forEach(function (id) { $(id).value = ''; $(id).dataset.manual = ''; });
         $('vqCands').innerHTML = '';
         renderPicked();
+        stopMic();
         if (Rec) {
             $('vqMicWrap').style.display = 'block';
             setStatus('例：「ポストの KS-MB301S を 3台」');
@@ -210,7 +236,7 @@
         $('voiceDialog').style.display = 'flex';
     };
     window.closeVoiceDialog = function () {
-        if (listening && rec) rec.stop();
+        stopMic();
         $('voiceDialog').style.display = 'none';
     };
     window.vqMic = startListen;

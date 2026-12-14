@@ -16,14 +16,27 @@
         KANA.forEach(function (p) { t = t.split(p[0]).join(p[1]); });
         return t;
     }
+    var cur = null;   // いま聞いている1つだけ
     function listenOnce(btn, onText) {
         if (!Rec) return;
+        if (cur) {                                  // 聞いている最中に押したら止める（固まらないよう、合図を待たずに戻す）
+            var old = cur; cur = null;
+            old.r.onresult = old.r.onend = old.r.onerror = null;
+            try { old.r.abort(); } catch (e) {}
+            old.btn.classList.remove('vq-on'); clearTimeout(old.t);
+            if (old.btn === btn) return;
+        }
         var r = new Rec();
+        var me = { r: r, btn: btn, t: null };
+        function done() { if (cur !== me) return; cur = null; clearTimeout(me.t); btn.classList.remove('vq-on'); }
         r.lang = 'ja-JP'; r.interimResults = false; r.continuous = false;
-        r.onresult = function (e) { onText(e.results[0][0].transcript); };
-        r.onend = function () { btn.classList.remove('vq-on'); };
+        r.onresult = function (e) { if (cur === me) onText(e.results[0][0].transcript); };
+        r.onend = done;
+        r.onerror = done;
+        cur = me;
         btn.classList.add('vq-on');
-        r.start();
+        me.t = setTimeout(function () { if (cur === me) { try { r.abort(); } catch (e) {} done(); } }, 20000);
+        try { r.start(); } catch (e) { done(); }
     }
 
     // ---------- 後継品を調べる ----------
