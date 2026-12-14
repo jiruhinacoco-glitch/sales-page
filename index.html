@@ -211,38 +211,50 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
     .banner-long { aspect-ratio: 24 / 7; }
 }
 
-/* ===== ウィンドウ（トップページ以外）の見た目をそろえる：飾りを減らし、紺と白の落ち着いた作りに ===== */
-.nn-dlg { background: rgba(12,16,22,0.62) !important; }
-.nn-dlg > div { border-radius: 10px !important; padding: 14px 16px !important; text-align: left !important; box-shadow: 0 8px 24px rgba(0,0,0,0.25) !important; color: #2a2f36; }
-.nn-dlg > div > div:first-child { font-size: 15px !important; font-weight: bold; color: #1f2a38; text-align: left; padding-bottom: 8px; margin-bottom: 10px !important; border-bottom: 1px solid #e2e5e9; letter-spacing: 0.02em; }
-.nn-dlg p, .nn-dlg .dlg-note { color: #4a515b; }
-.nn-dlg .dlg-label, #voiceDialog [style*="font-size:11px; font-weight:bold"] { font-size: 11px !important; color: #59606a; font-weight: bold; }
-#vqStatus { text-align: left; color: #59606a !important; }
-/* ボタン：色の変わり方・光る影をやめる */
+/* ===== ウィンドウ（トップページ以外）の見た目：トップページの依頼ボタンと同じ黒系でそろえる ===== */
+.nn-dlg { background: rgba(0,0,0,0.7) !important; }
+.nn-dlg > div { background: #1f242c !important; border: 1px solid rgba(255,255,255,0.28); border-radius: 10px !important; padding: 14px 16px !important; text-align: left !important; box-shadow: 0 8px 24px rgba(0,0,0,0.6) !important; color: #e8ebef !important; }
+.nn-dlg > div > div:first-child { font-size: 15px !important; font-weight: bold; color: #fff; text-align: left; padding-bottom: 8px; margin-bottom: 10px !important; border-bottom: 1px solid #3a414b; letter-spacing: 0.02em; }
+.nn-dlg [style*="color:#333"], .nn-dlg [style*="color:#555"] { color: #e8ebef !important; }
+.nn-dlg p, .nn-dlg .dlg-note, .nn-dlg .ph-note, .nn-dlg .a2hs-steps { color: #c9ced6; }
+.nn-dlg .dlg-label, #voiceDialog [style*="font-size:11px; font-weight:bold"] { font-size: 11px !important; color: #aab1bb; font-weight: bold; }
+#vqStatus { text-align: left; color: #c9ced6 !important; }
+.nn-dlg a { color: #9cc0f5 !important; }
+/* 入力欄 */
+.nn-dlg .vq-text, .nn-dlg .dlg-input, .nn-dlg .vq-fields input, .nn-dlg .vq-qty { background: #14181e; color: #fff; border: 1px solid #4a525e; }
+.nn-dlg ::placeholder { color: #7d848e; }
+/* ボタン：トップページと同じ青・緑・赤の一色。光る影・グラデーションは使わない */
 .nn-dlg button, .nn-dlg a[href^="tel"] { box-shadow: none !important; border-radius: 6px !important; font-family: inherit; }
-.nn-dlg .dlg-ok, #vqSend, .nn-dlg button[onclick^="send"] { background: #24406b !important; color: #fff !important; border: 1px solid #24406b !important; font-size: 15px !important; padding: 11px 0 !important; }
-.nn-dlg .dlg-back, .nn-dlg button[onclick^="close"] { background: #fff !important; color: #2a2f36 !important; border: 1px solid #c5cad1 !important; font-size: 15px !important; padding: 11px 0 !important; }
-.nn-dlg a[href^="tel"] { background: #b8322f !important; font-size: 15px !important; padding: 11px 0 !important; }
+.nn-dlg .dlg-ok, #vqSend, .nn-dlg button[onclick^="send"] { background: #3d6fb8 !important; color: #fff !important; border: 1px solid #3d6fb8 !important; font-size: 15px !important; padding: 11px 0 !important; }
+.nn-dlg .dlg-back, .nn-dlg button[onclick^="close"] { background: transparent !important; color: #e8ebef !important; border: 1px solid rgba(255,255,255,0.5) !important; font-size: 15px !important; padding: 11px 0 !important; }
+.nn-dlg a[href^="tel"] { background: #c9473a !important; color: #fff !important; font-size: 15px !important; padding: 11px 0 !important; }
 .nn-dlg .vq-btns, .nn-dlg .dlg-btns, .nn-dlg > div > div[style*="display:flex; gap:12px"] { gap: 8px !important; }
-.nn-dlg .vq-mic { background: #2f6b3f !important; border-radius: 6px; padding: 11px 0; font-size: 15px; }
-.nn-dlg .vq-mic.vq-on { background: #b8322f !important; }
-.nn-dlg .vq-photo { background: #fff !important; color: #24406b !important; border: 1px solid #9fb0c8 !important; font-size: 14px; padding: 11px 0; }
-.nn-dlg .kz-mic { background: #2f6b3f; }
-.nn-dlg .kz-mic.vq-on { background: #b8322f; }
-.nn-dlg .kz-quote { background: #24406b; }
+.nn-dlg .vq-mic { background: #3c9256 !important; border-radius: 6px; padding: 11px 0; font-size: 15px; }
+.nn-dlg .vq-mic.vq-on, .nn-dlg .kz-mic.vq-on { background: #c9473a !important; }
+.nn-dlg .kz-mic { background: #3c9256; }
+.nn-dlg .kz-quote { background: #3d6fb8; }
 .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; margin-right: 5px; }
 .kz-mic .ic { margin-right: 0; width: 20px; height: 20px; vertical-align: middle; }
-/* 札・枠：色の薄い地や点線をやめ、白地に灰色の線 */
-.nn-dlg .vq-cand { background: #fff; border: 1px solid #cfd6df; border-radius: 6px; }
-.nn-dlg .vq-cand-model { color: #1f3a63; }
-.nn-dlg .vq-cand.vq-haiban { background: #f5f5f5; }
-.nn-dlg .vq-hist { background: #fff; border: 1px solid #cfd6df; }
-.nn-dlg .vq-hist-top { color: #6a717b; }
-.nn-dlg .rp-chip { border-color: #c5cad1; color: #2a2f36; border-radius: 6px; }
-.nn-dlg .rp-chip.on { background: #24406b; border-color: #24406b; color: #fff; }
-.nn-dlg .ph-btn { border: 1px solid #c5cad1; color: #24406b; }
-.nn-dlg .vq-text, .nn-dlg .dlg-input, .nn-dlg .vq-fields input { border-color: #c5cad1; }
-.nn-dlg .vq-total { color: #1f2a38; }
+/* 札・一覧 */
+.nn-dlg .vq-cand, .nn-dlg .vq-hist { background: #2a313b; border: 1px solid #4a525e; border-radius: 6px; }
+.nn-dlg .vq-cand-model { color: #9cc0f5; }
+.nn-dlg .vq-cand-cat, .nn-dlg .vq-hist-top { color: #aab1bb; }
+.nn-dlg .vq-hist-items { color: #e8ebef; }
+.nn-dlg .vq-cand.vq-haiban { background: #23272e; }
+.nn-dlg .vq-cand.vq-haiban .vq-cand-model { color: #8a919b; }
+.nn-dlg .vq-row { border-bottom-color: #3a414b; }
+.nn-dlg .vq-row-price { color: #aab1bb; }
+.nn-dlg .vq-del { background: transparent; color: #e8ebef; border: 1px solid #5a626e; }
+.nn-dlg .vq-total { color: #fff; }
+.nn-dlg .vq-total small { color: #8a919b; }
+.nn-dlg .rp-chip { background: transparent; border: 1px solid #5a626e; color: #e8ebef; border-radius: 6px; }
+.nn-dlg .rp-chip.on { background: #3d6fb8; border-color: #3d6fb8; color: #fff; }
+.nn-dlg .ph-btn { background: transparent; border: 1px solid #5a626e; color: #9cc0f5; }
+.nn-dlg .kz-item { border-color: #3a414b; background: #262c35; }
+.nn-dlg .kz-name { color: #aab1bb; }
+.nn-dlg .kz-old { color: #c9ced6; }
+.nn-dlg .kz-new a { color: #9cc0f5 !important; }
+.nn-dlg .a2hs-steps h4, .nn-dlg .a2hs-steps b { color: #fff; }
 </style>
 </head>
 <body>
@@ -424,8 +436,6 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
             <div id="vqMicWrap" style="margin-bottom:8px; flex:1; min-width:0;">
                 <button id="vqMic" class="vq-mic" type="button" onclick="vqMic()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><span id="vqMicLabel">押して話す</span></button>
             </div>
-            <button id="vqPhotoBtn" class="vq-photo" type="button" onclick="vqPhoto()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>写真</button>
-            <input id="vqPhotoIn" type="file" accept="image/*" style="display:none" onchange="vqPhotoPicked(this)">
         </div>
         <textarea id="vqText" class="vq-text" rows="2" placeholder="話した内容がここに出ます（手で直せます）" oninput="vqTyped()"></textarea>
         <div id="vqPickedWrap" style="display:none; margin-top:6px; text-align:left;">
@@ -713,14 +723,13 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="mail.js"></script>
-<script src="photos.js?v=20261215u"></script>
-<script src="ocr.js?v=20261215u"></script>
-<script src="whisper.js?v=20261215u"></script>
-<script src="speech.js?v=20261215u"></script>
-<script src="hinban.js?v=20261215u"></script>
-<script src="kouzoku.js?v=20261215u"></script>
-<script src="voice.js?v=20261215u"></script>
-<script src="extra.js?v=20261215u"></script>
+<script src="photos.js?v=20261215w"></script>
+<script src="whisper.js?v=20261215w"></script>
+<script src="speech.js?v=20261215w"></script>
+<script src="hinban.js?v=20261215w"></script>
+<script src="kouzoku.js?v=20261215w"></script>
+<script src="voice.js?v=20261215w"></script>
+<script src="extra.js?v=20261215w"></script>
 <script>
 function showCallDialog() {
     document.getElementById('callDialog').style.display = 'flex';
