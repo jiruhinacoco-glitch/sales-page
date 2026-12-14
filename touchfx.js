@@ -8,7 +8,10 @@
 
     var st = document.createElement('style');
     st.textContent =
-        '.nn-tfx{position:fixed;left:0;top:0;z-index:2147483646;pointer-events:none;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;' +
+        // 光は「画面ぴったりで、はみ出しを切る入れ物」の中に出す。画面の端で光が外へはみ出すと、
+        // iPhone の Safari が「ページが横に広い」と見て全体を縮めてしまい、指と光の位置もずれていくため
+        '.nn-tfx-layer{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:2147483646;}' +
+        '.nn-tfx{position:absolute;left:0;top:0;pointer-events:none;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;' +
         'background:radial-gradient(circle,#fff 0%,#fff 22%,rgba(120,190,255,.95) 45%,rgba(40,120,255,.55) 68%,transparent 74%);' +
         'box-shadow:0 0 14px 6px rgba(60,150,255,.45);transition:opacity .12s;will-change:transform;}' +
         '.nn-tfx.out{animation:nnTfxOut .5s ease-out forwards;}' +
@@ -23,13 +26,21 @@
 
     /* ---- 光 ---- */
     var g = null, gid = null;
+    var layer = null;
+    function getLayer() {
+        if (!layer || !layer.isConnected) {
+            layer = document.createElement('div'); layer.className = 'nn-tfx-layer';
+            document.body.appendChild(layer);
+        }
+        return layer;
+    }
     function place(x, y) { if (g) g.style.transform = 'translate(' + x + 'px,' + y + 'px)'; }
     function down(e) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (g) { var o = g; o.classList.add('out'); setTimeout(function () { o.remove(); }, 520); }
         g = document.createElement('div'); g.className = 'nn-tfx in'; gid = e.pointerId;
         place(e.clientX, e.clientY);
-        document.body.appendChild(g);
+        getLayer().appendChild(g);
     }
     function move(e) { if (g && e.pointerId === gid) place(e.clientX, e.clientY); }
     function up(e) {
