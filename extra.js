@@ -16,27 +16,23 @@
         KANA.forEach(function (p) { t = t.split(p[0]).join(p[1]); });
         return t;
     }
-    var cur = null;   // いま聞いている1つだけ
+    // 🎤（後継品・修理相談）：聞き取りは speech.js の NNSpeech（1つの係を使い回す）
+    var curBtn = null;
     function listenOnce(btn, onText) {
-        if (!Rec) return;
-        if (cur) {                                  // 聞いている最中に押したら止める（固まらないよう、合図を待たずに戻す）
-            var old = cur; cur = null;
-            old.r.onresult = old.r.onend = old.r.onerror = null;
-            try { old.r.abort(); } catch (e) {}
-            old.btn.classList.remove('vq-on'); clearTimeout(old.t);
-            if (old.btn === btn) return;
-        }
-        var r = new Rec();
-        var me = { r: r, btn: btn, t: null };
-        function done() { if (cur !== me) return; cur = null; clearTimeout(me.t); btn.classList.remove('vq-on'); }
-        r.lang = 'ja-JP'; r.interimResults = false; r.continuous = false;
-        r.onresult = function (e) { if (cur === me) onText(e.results[0][0].transcript); };
-        r.onend = done;
-        r.onerror = done;
-        cur = me;
+        if (!window.NNSpeech || !NNSpeech.ok) return;
+        if (curBtn === btn) { btn.classList.remove('vq-on'); curBtn = null; NNSpeech.stop(); return; }  // 聞いている最中に押したら止める
+        if (curBtn) curBtn.classList.remove('vq-on');
+        curBtn = btn;
         btn.classList.add('vq-on');
-        me.t = setTimeout(function () { if (cur === me) { try { r.abort(); } catch (e) {} done(); } }, 20000);
-        try { r.start(); } catch (e) { done(); }
+        var last = '', sent = false;
+        NNSpeech.listen({
+            onText: function (t, fin) { last = t; if (fin && !sent) { sent = true; onText(t); } },
+            onEnd: function () {
+                if (!sent && last) { sent = true; onText(last); }   // 言い終わりの合図が無くても、聞き取れた分は使う
+                btn.classList.remove('vq-on');
+                if (curBtn === btn) curBtn = null;
+            }
+        });
     }
 
     // ---------- 後継品を調べる ----------

@@ -2,7 +2,6 @@
 // 使うもの：hinban.js の HINBAN_LIST、mail.js の email
 (function () {
     var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    var rec = null;          // 聞き取り中のもの
     var listening = false;
     var picked = [];         // 選んだ品番 [{model, qty, haiban}]
 
@@ -190,59 +189,49 @@
         });
     }
 
-    // 聞き取りの状態を必ず元に戻す（スマホでは「聞き終わった」の合図が来ないことがあるため、合図を待たずに戻す）
-    var guard = null;
-    function resetMic(msg) {
-        listening = false;
-        if (guard) { clearTimeout(guard); guard = null; }
-        $('vqMic').classList.remove('vq-on');
-        $('vqMicLabel').textContent = '押して話す';
+    // 🎤の見た目と状態（聞き取りそのものは speech.js の NNSpeech がする）
+    var sess = 0;          // 閉じたあとに届いた文字を捨てるための番号
+    function setMicUi(on, msg) {
+        listening = on;
+        $('vqMic').classList.toggle('vq-on', on);
+        $('vqMicLabel').textContent = on ? '聞いています（押すと止まる）' : '押して話す';
         if (msg) setStatus(msg);
+        else if (on) setStatus('聞いています…');
         else if ($('vqStatus').textContent === '聞いています…') setStatus('候補から品番を選んでください');
     }
+    // 画面を閉じる・開き直す・ほかのアプリへ切り替えるとき：止めて、あとから届く文字も捨てる
     function stopMic() {
-        var r = rec; rec = null;
-        if (r) { r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch (e) {} }
-        resetMic();
+        sess++;
+        if (listening) setMicUi(false);
+        if (window.NNSpeech) NNSpeech.stop();
     }
 
     function startListen() {
-        if (!Rec) return;
-        if (listening) { stopMic(); return; }     // 2回目に押したら、その場で止めて元に戻す
-        stopMic();                                 // 前の聞き取りが残っていたら捨てる
-        var me = new Rec();
-        rec = me;
-        me.lang = 'ja-JP';
-        me.interimResults = true;
-        me.continuous = false;
+        if (!window.NNSpeech || !NNSpeech.ok) return;
+        if (listening) { setMicUi(false); NNSpeech.stop(); return; }   // 聞いている最中に押したら止める
+        var my = ++sess;
         var base = $('vqText').value.trim();
-        me.onresult = function (e) {
-            if (rec !== me) return;
-            var t = '';
-            for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-            $('vqText').value = (base ? base + ' ' : '') + t;
-            renderCandidates();
-        };
-        me.onerror = function (e) {
-            if (rec !== me) return;
-            rec = null;
-            resetMic(e.error === 'not-allowed' || e.error === 'service-not-allowed'
-                ? 'マイクが使えません。ブラウザの設定でマイクを許可してください。'
-                : e.error === 'no-speech' ? '声が聞こえませんでした。もう一度押して話してください。'
-                : '聞き取れませんでした（' + e.error + '）。もう一度押して話してください。');
-        };
-        me.onend = function () {
-            if (rec !== me) return;
-            rec = null;
-            resetMic();
-        };
-        listening = true;
-        $('vqMic').classList.add('vq-on');
-        $('vqMicLabel').textContent = '聞いています（押すと止まる）';
-        setStatus('聞いています…');
-        guard = setTimeout(function () { if (rec === me) stopMic(); }, 20000);  // 20秒たっても終わらなければ止める
-        try { me.start(); }
-        catch (e) { rec = null; resetMic('マイクを始められませんでした。もう一度押してください。'); }
+        var errMsg = '';
+        setMicUi(true);
+        NNSpeech.listen({
+            onText: function (t) {
+                if (my !== sess) return;
+                $('vqText').value = (base ? base + ' ' : '') + t;
+                renderCandidates();
+            },
+            onError: function (code) {
+                if (my !== sess) return;
+                errMsg = (code === 'not-allowed' || code === 'service-not-allowed')
+                    ? 'マイクが使えません。設定でマイクと音声入力を許可してください。'
+                    : code === 'no-speech' ? '声が聞こえませんでした。もう一度押して話してください。'
+                    : code === 'aborted' ? ''
+                    : '聞き取れませんでした（' + code + '）。もう一度押して話してください。';
+            },
+            onEnd: function () {
+                if (my !== sess) return;
+                if (listening) setMicUi(false, errMsg);
+            }
+        });
     }
     // ほかのアプリへ切り替えたら止めておく（戻ったときにボタンが固まらないように）
     document.addEventListener('visibilitychange', function () { if (document.hidden && listening) stopMic(); });
