@@ -160,6 +160,8 @@
                 // 話していない中身が付いているものは少し後ろに（何も言わなければ、中身の少ない基本の品番が先）
                 optWords(row[1] || '').forEach(function (w) {
                     if (raw.indexOf(w) >= 0) { score += 6 + Math.min(w.length, 6); return; }
+                    // 「親機ブラック」のように色が付いた中身：言った色が入っていれば合ったとみなす
+                    if (COLOR_NAMES.some(function (c) { return said[c] && w.indexOf(c) >= 0 && w.replace(c, "").length <= 2; })) { score += 6 + Math.min(w.length, 6); return; }
                     for (var n = w.length - 1; n >= 4; n--) {                      // 「静音大型ダイヤル錠」を「ダイヤル錠」と短く言った
                         var tail = w.slice(-n);
                         if (COLOR_NAMES.some(function (c) { return tail.indexOf(c) >= 0 || c.indexOf(tail) >= 0; })) break;  // 色は後ろだけでは合わせない
