@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>音声の試験</title>
+<style>
+body{font-family:sans-serif;margin:16px;font-size:16px}
+button{width:100%;padding:16px;font-size:18px;font-weight:bold;border:0;border-radius:10px;background:#2e7d32;color:#fff}
+button.on{background:#c62828}
+#st{margin:12px 0;color:#555;min-height:1.4em}
+#log{white-space:pre-wrap;border:1px solid #ccc;border-radius:8px;padding:10px;min-height:120px}
+</style></head><body>
+<h3>音声の試験（iPhone用・録音して端末の中で文字にする）</h3>
+<p>押して話すと、話し終わって約1秒で自動で止まり、文字になります。<b>3回以上</b>続けて試してください。最初の1回は準備に時間がかかります。</p>
+<button id="b">押して話す</button>
+<div id="st"></div>
+<div id="log"></div>
+<script src="whisper.js?v=1"></script>
+<script>
+var b=document.getElementById('b'), st=document.getElementById('st'), lg=document.getElementById('log'), n=0, t0=0;
+function log(m){ lg.textContent += m + '\n'; }
+window.addEventListener('error',function(e){ log('エラー：'+e.message); });
+window.addEventListener('unhandledrejection',function(e){ log('エラー：'+(e.reason&&e.reason.message||e.reason)); });
+if(!NNWhisper.ok) st.textContent='この端末では録音が使えません';
+else { st.textContent='準備を始めています…'; NNWhisper.watch(function(m){ if(m) st.textContent=m; });
+  var p0=Date.now(); NNWhisper.prepare().then(function(){ st.textContent='準備できました（'+Math.round((Date.now()-p0)/1000)+'秒）'; }, function(e){ st.textContent='準備に失敗：'+(e&&e.message||e); }); }
+b.onclick=function(){
+  if(NNWhisper.isRecording()){ NNWhisper.stop(); return; }
+  var k=++n;
+  NNWhisper.record({
+    onStart:function(){ b.className='on'; b.textContent='聞いています（押すと止まる）'; st.textContent='話してください'; },
+    onStatus:function(m){ b.className=''; b.textContent='押して話す'; st.textContent=m; t0=t0||Date.now(); },
+    onText:function(t){ log(k+'回目：'+t+'（'+Math.round((Date.now()-t0)/100)/10+'秒）'); },
+    onError:function(c){ log(k+'回目：失敗（'+c+'）'); },
+    onEnd:function(){ b.className=''; b.textContent='押して話す'; st.textContent='もう一度押して試せます'; t0=0; }
+  });
+};
+</script>
+</body></html>
