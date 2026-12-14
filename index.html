@@ -541,6 +541,8 @@ button, input, textarea, select { font-family: inherit; }
    PRバナー スプレッドシート連動スクリプト
    - URLの ?c=企業ID で該当企業のバナー構成を表示
    - 例: ?c=301  /  担当者切替も併用するなら ?s=sano&c=301
+   - ★公開する表には「ID・担当者・会社TEL・アドレス・①〜④画像/リンク」だけを置く。
+     取引先の会社名など、見られて困る列は入れない（ウェブに公開した表は誰でも丸ごと読める）
    ============================================================ */
 
 /* ▼▼▼ 設定：ここだけ最初に1回書き換える ▼▼▼ */
@@ -553,7 +555,7 @@ const IMAGE_BASE = "";
 // CSVの列名（スプレッドシート1行目のヘッダーと一致させる）
 const COL = {
   id: "ID",
-  company: "直口座企業名",
+  // ★会社名の列は使わない（公開する表に取引先の名前を載せないため）
   staff: "担当者",
   tel: "会社TEL",
   mail: "アドレス",
@@ -656,10 +658,10 @@ async function loadBanners() {
     if (!rec) { clearLoading(); return; }
 
     // バナー4スロット反映
-    setSlot("slot1", rec[COL.img1], rec[COL.link1], rec[COL.company] + " バナー1");
-    setSlot("slot2", rec[COL.img2], rec[COL.link2], rec[COL.company] + " バナー2");
-    setSlot("slot3", rec[COL.img3], rec[COL.link3], rec[COL.company] + " バナー3");
-    setSlot("slot4", rec[COL.img4], rec[COL.link4], rec[COL.company] + " バナー4");
+    setSlot("slot1", rec[COL.img1], rec[COL.link1], "PRバナー1");
+    setSlot("slot2", rec[COL.img2], rec[COL.link2], "PRバナー2");
+    setSlot("slot3", rec[COL.img3], rec[COL.link3], "PRバナー3");
+    setSlot("slot4", rec[COL.img4], rec[COL.link4], "PRバナー4");
 
     // ②③が両方空なら行ごと隠す
     const s2 = resolveImg(rec[COL.img2]), s3 = resolveImg(rec[COL.img3]);
