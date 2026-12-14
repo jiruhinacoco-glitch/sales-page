@@ -62,7 +62,20 @@
         } catch (e) { g(); }
         setTimeout(g, 3000);                      // 声の終わりの合図が来なくても、3秒で始める
     }
+    // iPhone は録音して端末の中で文字にする（whisper.js）。Safari の聞き取りの不具合を通らない
+    var useW = ios && window.NNWhisper && NNWhisper.ok;
+    function beginW(o) {
+        owner = o; busy = true;
+        NNWhisper.record({
+            onStart: function () { if (owner === o && o.onStatus) o.onStatus('聞いています… 話し終わると自動で止まります'); },
+            onStatus: function (m) { if (owner === o && o.onStatus) o.onStatus(m); },
+            onText: function (t, fin) { if (owner === o && o.onText) o.onText(t, fin); },
+            onError: function (c) { if (owner === o && o.onError) o.onError(c); },
+            onEnd: function () { if (owner === o) finish(); }
+        });
+    }
     function begin(o) {
+        if (useW) { beginW(o); return; }
         if (ios) { R = null; make(); }            // iPhone：毎回新しい係で
         else if (!R) make();
         owner = o;
@@ -139,10 +152,12 @@
     }
 
     window.NNSpeech = {
-        ok: !!Rec,
+        ok: !!Rec || !!useW,
+        usesWhisper: !!useW,
+        prepare: function () { if (useW) NNWhisper.prepare().catch(function () {}); },
         isIos: ios,
         // キーボードの音声入力を使うべきか（音声の仕組みが無い／iPhoneで1回使った）
-        useKeyboard: function () { return !Rec; },
+        useKeyboard: function () { return !Rec && !useW; },
         // iPhone は🎤を「聞き取り用の小さなページ（mic.html）」にして、使うたびに作り直す
         useFrame: false,   // 小さなページ方式は効かなかった（WebKit 321436 の報告でも同じ）
         mountMic: mountMic,
@@ -153,6 +168,10 @@
         isBusy: function () { return busy; },
         // 聞き取りを始める。前のが残っていれば、終わるのを待ってから始める
         listen: function (o) {
+            if (useW) {                           // 録音中にもう一度押されたら、録音をやめて文字にする
+                if (busy) { NNWhisper.stop(); return; }
+                begin(o); return;
+            }
             if (!Rec) return;
             if (!busy) { begin(o); return; }
             var old = owner; owner = null;
@@ -173,6 +192,7 @@
             pending = null;
             if (!busy) return;
             var o = owner;
+            if (useW) { owner = null; NNWhisper.stop(); busy = false; if (o && o.onEnd) o.onEnd(); return; }   // 画面を閉じた：結果は捨てる
             if (ios) { owner = null; if (o && o.onEnd) o.onEnd(); return; }   // iPhone：止めずに、受け取りだけやめる
             try { R.stop(); } catch (x) {}
             setTimeout(function () {

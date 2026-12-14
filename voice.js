@@ -276,11 +276,11 @@
         listening = on;
         if (!frameMic) {
             $('vqMic').classList.toggle('vq-on', on);
-            $('vqMicLabel').textContent = on ? (window.NNSpeech && NNSpeech.isIos ? '聞いています（話し終わると止まる）' : '聞いています（押すと止まる）') : '押して話す';
+            $('vqMicLabel').textContent = on ? (window.NNSpeech && NNSpeech.isIos && !NNSpeech.usesWhisper ? '聞いています（話し終わると止まる）' : '聞いています（押すと止まる）') : '押して話す';
         }
         if (msg) setStatus(msg);
         else if (on) setStatus('聞いています…');
-        else if (/^聞いています…$|^「どうぞ」|^話し終わると/.test($('vqStatus').textContent)) setStatus('候補から品番を選んでください');
+        else if (/^聞いています…|^「どうぞ」|^話し終わると|^マイクを準備|^文字にしています|^音声の準備中/.test($('vqStatus').textContent)) setStatus('候補から品番を選んでください');
     }
     // 画面を閉じる・開き直す・ほかのアプリへ切り替えるとき：止めて、あとから届く文字も捨てる
     function stopMic() {
@@ -310,7 +310,9 @@
     }
 
     // 音声の聞き違いを、文字の欄に出す前に直す（ナスタの製品名でよく起きるもの）
-    var HEARD = [[/(インター[ホフ]ォ?ン)\s*(通|ツー|つー|2)/g, 'インターホン2'], [/[ラダバマ]スタ(?=\s*(インター|ボックス|BOX|ポスト|宅配|の))/g, 'ナスタ'],
+    var HEARD = [[/n\s*a\s*s\s*t\s*a?\s*r?\s*i?\s*n\s*t\s*e\s*r\s*[a-z]*\.?/gi, 'ナスタインターホン'], [/inter\s*(?:phone|fone|hon|ron)\.?/gi, 'インターホン'],
+                 [/nasta/gi, 'ナスタ'], [/ナスタ?インター(?:ロン|フォン|ホン)?(?=\s*[2２通ツ])/g, 'ナスタインターホン'], [/ツー\s*ライト/g, 'ライト'],
+                 [/ハイ[フコ]ン/g, '-'],[/(インター[ホフ]ォ?ン)\s*(通|ツー|つー|2)/g, 'インターホン2'], [/[ラダバマ]スタ(?=\s*(インター|ボックス|BOX|ポスト|宅配|の))/g, 'ナスタ'],
                  [/茄子(?:田|た)/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
     function fixHeard(t) { HEARD.forEach(function (h) { t = t.replace(h[0], h[1]); }); return t; }
     var gotText = false;
@@ -318,6 +320,7 @@
     function startListen() {
         if (!window.NNSpeech) return;
         // iPhoneは途中で止めない。文字が出始めていれば待ってもらい、まだ何も出ていなければ新しく聞き直す
+        if (listening && NNSpeech.usesWhisper) { NNSpeech.listen({}); return; }   // 録音中に押した：録音をやめて文字にする
         if (listening && NNSpeech.isIos && gotText) { setStatus('話し終わると自動で止まります'); return; }
         if (listening && NNSpeech.isIos) setMicUi(false);
         if (listening) { setMicUi(false); NNSpeech.stop(); return; }   // 聞いている最中に押したら止める
@@ -332,7 +335,7 @@
         gotText = false;
         var base = $('vqText').value.trim();
         var errMsg = '';
-        setMicUi(true, NNSpeech.isIos ? '「どうぞ」の声のあとに話してください' : '');
+        setMicUi(true, NNSpeech.usesWhisper ? 'マイクを準備しています…' : NNSpeech.isIos ? '「どうぞ」の声のあとに話してください' : '');
         NNSpeech.listen({
             onText: function (t) {
                 if (my !== sess) return;
@@ -346,9 +349,11 @@
                     ? 'マイクが使えません。設定でマイクと音声入力を許可してください。'
                     : code === 'no-speech' ? '声が聞こえませんでした。もう一度押して話してください。'
                     : code === 'aborted' ? ''
-                    : code === 'ios-no-result' ? 'うまく聞き取れませんでした。もう一度🎤を押すと、キーボードの音声入力で話せます。'
+                    : code === 'audio-capture' ? 'マイクが使えません。設定でマイクを許可してください。'
+                    : code === 'whisper-failed' ? '文字にできませんでした。電波の良いところで、もう一度押して話してください。'
                     : '聞き取れませんでした（' + code + '）。もう一度押して話してください。';
             },
+            onStatus: function (m) { if (my === sess) setStatus(m); },
             onEnd: function () {
                 if (my !== sess) return;
                 if (listening) setMicUi(false, errMsg);
@@ -366,7 +371,8 @@
         renderPicked();
         stopMic();
         mountFrameMic();
-        if (Rec) {
+        if (window.NNSpeech && NNSpeech.usesWhisper) NNSpeech.prepare();   // iPhone：開いた時点で文字起こしの部品を読み込み始める
+        if (Rec || (window.NNSpeech && NNSpeech.usesWhisper)) {
             $('vqMicWrap').style.display = 'block';
             setStatus('例：「ポストの KS-MB301S を 3台」');
         } else {
