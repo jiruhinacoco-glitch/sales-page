@@ -174,6 +174,7 @@ body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-
 .vq-row { display: flex; align-items: center; gap: 4px; padding: 4px 0; border-bottom: 1px solid #eee; }
 .vq-row-model { flex: 1; font-size: 13px; font-weight: bold; text-align: left; word-break: break-all; }
 .vq-row-price { display: block; font-size: 10px; font-weight: normal; color: #666; }
+.vq-row-link { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: bold; color: #2d6fd6; text-decoration: underline; }
 .vq-total { font-size: 12px; font-weight: bold; text-align: right; padding: 4px 0 0; color: #2d4d7a; }
 .vq-total small { display: block; font-size: 9px; font-weight: normal; color: #888; }
 .vq-qty { width: 48px; font-size: 14px; padding: 3px 4px; border: 1px solid #bbb; border-radius: 4px; text-align: right; }
@@ -247,6 +248,7 @@ body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-
 .nn-dlg .vq-cand.vq-haiban .vq-cand-model { color: #8a919b; }
 .nn-dlg .vq-row { border-bottom-color: #3a414b; }
 .nn-dlg .vq-row-price { color: #aab1bb; }
+.nn-dlg .vq-row-link { color: #7fb4ff; }
 .nn-dlg .vq-del { background: transparent; color: #e8ebef; border: 1px solid #5a626e; }
 .nn-dlg .vq-total { color: #fff; }
 .nn-dlg .vq-total small { color: #8a919b; }
@@ -738,7 +740,7 @@ window.addEventListener("load", () => {
 <script src="hinban.js?v=20261215z"></script>
 <script src="kouzoku.js?v=20261215z"></script>
 <script src="prices.js?v=20261215z"></script>
-<script src="voice.js?v=20261215z"></script>
+<script src="voice.js?v=20261215za"></script>
 <script src="extra.js?v=20261215z"></script>
 <script>
 function showCallDialog() {

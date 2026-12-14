@@ -323,6 +323,14 @@
     }
     window.addEventListener('resize', function () { setTimeout(fitCands, 50); });
 
+    // 品番から製品ページのURLを探す（HINBAN_LIST の5列目）
+    function urlOf(model) {
+        var L = window.HINBAN_LIST || (typeof HINBAN_LIST !== 'undefined' ? HINBAN_LIST : null);
+        if (!L) return '';
+        for (var i = 0; i < L.length; i++) if (L[i][0] === model && L[i][4]) return L[i][4];
+        return '';
+    }
+
     function renderPicked() {
         var box = $('vqPicked');
         box.innerHTML = '';
@@ -340,6 +348,13 @@
             ps.className = 'vq-row-price';
             ps.textContent = pr ? '定価 ' + yen(pr[1]) + '（税別）' : '定価は一覧にありません';
             if (window.NN_PRICES) row.querySelector('.vq-row-model').appendChild(ps);   // 定価の一覧があるときだけ
+            var url = urlOf(p.model);   // 製品ページへのリンク（品番一覧にページがあるときだけ）
+            if (url) {
+                var lk = document.createElement('a');
+                lk.className = 'vq-row-link'; lk.href = url; lk.target = '_blank'; lk.rel = 'noopener';
+                lk.textContent = '製品ページ ↗';
+                (ps.parentNode ? ps : row.querySelector('.vq-row-model')).appendChild(lk);   // 定価と同じ行に並べる（行を高くしない）
+            }
             var q = row.querySelector('.vq-qty');
             q.value = p.qty;
             q.oninput = function () { p.qty = q.value; renderTotal(); };
