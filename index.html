@@ -110,6 +110,12 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 .dlg-box { background: #fff; border-radius: 12px; padding: 18px 16px; width: 90%; max-width: 360px; max-height: 90%; overflow-y: auto; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
 .dlg-title { font-size: 15px; font-weight: bold; margin-bottom: 4px; }
 .dlg-note { font-size: 12px; color: #555; margin-bottom: 8px; }
+.ph-btn { width: 100%; background: #fff; color: #2d4d7a; border: 1px dashed #4a6a9a; border-radius: 6px; padding: 7px 0; font-size: 13px; font-weight: bold; font-family: inherit; cursor: pointer; }
+.ph-thumbs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ph-thumb { position: relative; width: 52px; height: 52px; }
+.ph-thumb img { width: 52px; height: 52px; object-fit: cover; border-radius: 4px; border: 1px solid #ccc; display: block; }
+.ph-del { position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 9px; border: none; background: #c03a3a; color: #fff; font-size: 11px; line-height: 18px; padding: 0; cursor: pointer; }
+.ph-note { font-size: 10px; color: #777; text-align: left; margin-top: 3px; }
 .dlg-label { font-size: 11px; font-weight: bold; text-align: left; margin: 8px 0 3px; }
 .dlg-btns { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
 .dlg-ok { flex: 1; background: linear-gradient(135deg, #4a6a9a, #2d4d7a); color: #fff; border: none; border-radius: 8px; padding: 14px 0; font-size: 17px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 8px rgba(45,77,122,0.4); font-family: inherit; }
@@ -358,8 +364,11 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
             <p style="margin-bottom:8px;">①調査を承る場合は<br>　宅配BOX・POSTに限ります。</p>
             <p>②遠方の場合は、ご対応が<br>　難しい場合がございます。</p>
         </div>
+        <div class="dlg-label">現場の写真（あれば）</div>
+        <div id="svPhotos" class="ph-box"></div>
+        <div class="ph-note">写真があるときは、共有の画面で「メール」を選び、宛先に貼り付けてください（アドレスはコピー済みです）。</div>
         <div style="display:flex; gap:12px; justify-content:center;">
-            <button onclick="sendMailAndClose('調査依頼', 'surveyDialog')" style="flex:1; background:linear-gradient(135deg, #4a6a9a, #2d4d7a); color:#fff; border:none; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer; box-shadow:0 3px 8px rgba(45,77,122,0.4);">依頼</button>
+            <button onclick="sendSurvey()" style="flex:1; background:linear-gradient(135deg, #4a6a9a, #2d4d7a); color:#fff; border:none; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer; box-shadow:0 3px 8px rgba(45,77,122,0.4);">依頼</button>
             <button onclick="closeDialog('surveyDialog')" style="flex:1; background:#fff; color:#333; border:2px solid #999; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer;">戻る</button>
         </div>
     </div>
@@ -413,7 +422,6 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 <div id="repairDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
     <div class="dlg-box">
         <div class="dlg-title">【修理・不具合のご相談】</div>
-        <div class="dlg-note">写真があれば、開いたメールに添付してください。</div>
         <div class="dlg-label">症状（当てはまるものを押す）</div>
         <div class="rp-chips">
             <button type="button" class="rp-chip" onclick="rpToggle(this)">扉が開かない</button>
@@ -433,6 +441,9 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
             <textarea id="rpMemo" class="vq-text" rows="2" placeholder="いつから・何台など"></textarea>
             <button id="rpMic" class="kz-mic" type="button" onclick="rpMic()">🎤</button>
         </div>
+        <div class="dlg-label">写真（あれば）</div>
+        <div id="rpPhotos" class="ph-box"></div>
+        <div class="ph-note">写真があるときは、共有の画面で「メール」を選び、宛先に貼り付けてください（アドレスはコピー済みです）。</div>
         <div class="dlg-btns">
             <button class="dlg-ok" onclick="sendRepair()">相談する</button>
             <button class="dlg-back" onclick="closeExtraDialog('repairDialog')">戻る</button>
@@ -657,12 +668,13 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="mail.js"></script>
-<script src="whisper.js?v=20261215s"></script>
-<script src="speech.js?v=20261215s"></script>
-<script src="hinban.js?v=20261215s"></script>
-<script src="kouzoku.js?v=20261215s"></script>
-<script src="voice.js?v=20261215s"></script>
-<script src="extra.js?v=20261215s"></script>
+<script src="photos.js?v=20261215t"></script>
+<script src="whisper.js?v=20261215t"></script>
+<script src="speech.js?v=20261215t"></script>
+<script src="hinban.js?v=20261215t"></script>
+<script src="kouzoku.js?v=20261215t"></script>
+<script src="voice.js?v=20261215t"></script>
+<script src="extra.js?v=20261215t"></script>
 <script>
 function showCallDialog() {
     document.getElementById('callDialog').style.display = 'flex';
@@ -674,7 +686,15 @@ function showBADialog() {
     document.getElementById('baDialog').style.display = 'flex';
 }
 function showSurveyDialog() {
+    NNPhoto.mount('svPhotos'); NNPhoto.clear('svPhotos');
     document.getElementById('surveyDialog').style.display = 'flex';
+}
+// 調査依頼：写真があれば共有から写真ごと送る
+function sendSurvey() {
+    var t = templates['調査依頼'], n = NNPhoto.count('svPhotos');
+    var body = n ? t.body.replace('よろしくお願い致します。', '※現場の写真を' + n + '枚添付しました。\r\n\r\nよろしくお願い致します。') : t.body;
+    closeDialog('surveyDialog');
+    NNPhoto.send('svPhotos', t.subject, body);
 }
 function closeDialog(id) {
     document.getElementById(id).style.display = 'none';

@@ -103,6 +103,7 @@
         $('rpModel').value = ''; $('rpBukken').value = ''; $('rpMemo').value = '';
         [].forEach.call(document.querySelectorAll('.rp-chip'), function (c) { c.classList.remove('on'); });
         $('rpMic').style.display = Rec ? '' : 'none';
+        NNPhoto.mount('rpPhotos'); NNPhoto.clear('rpPhotos');
         open('repairDialog');
         mountSmallMic('rpMic', function (t) { var m = $('rpMemo'); m.value = (m.value ? m.value + ' ' : '') + t; });
     };
@@ -117,9 +118,10 @@
             '・製品／品番：' + $('rpModel').value.trim() + '\r\n' +
             '・症状：' + sy.join('、') + '\r\n' +
             '・くわしい状況：' + $('rpMemo').value.trim() + '\r\n\r\n' +
-            '※写真があれば、このメールに添付してお送りします。\r\n\r\nよろしくお願い致します。\r\n\r\n';
+            (NNPhoto.count('rpPhotos') ? '※写真を' + NNPhoto.count('rpPhotos') + '枚添付しました。' : '※写真があれば、このメールに添付してお送りします。') +
+            '\r\n\r\nよろしくお願い致します。\r\n\r\n';
         close('repairDialog');
-        window.location.href = 'mailto:' + email + '?subject=' + encodeURIComponent('■修理・不具合のご相談') + '&body=' + encodeURIComponent(body);
+        NNPhoto.send('rpPhotos', '■修理・不具合のご相談', body);   // 写真があれば共有から写真ごと、無ければいつものメール
     };
 
     // ---------- ホーム画面に追加 ----------
