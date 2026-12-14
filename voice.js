@@ -9,7 +9,7 @@
     // アルファベットの読み（長いものから先に置き換える）
     var KANA_LETTERS = [
         ['ダブリュー', 'W'], ['エックス', 'X'], ['ジェイ', 'J'], ['ジェー', 'J'], ['エイチ', 'H'], ['エッチ', 'H'],
-        ['キュー', 'Q'], ['アール', 'R'], ['ティー', 'T'], ['ディー', 'D'], ['ゼット', 'Z'],
+        ['アール', 'R'], ['ティー', 'T'], ['ディー', 'D'], ['ゼット', 'Z'],
         ['エー', 'A'], ['エイ', 'A'], ['ビー', 'B'], ['シー', 'C'], ['イー', 'E'], ['エフ', 'F'], ['ジー', 'G'],
         ['アイ', 'I'], ['ケー', 'K'], ['ケイ', 'K'], ['エル', 'L'], ['エム', 'M'], ['エヌ', 'N'], ['オー', 'O'],
         ['ピー', 'P'], ['エス', 'S'], ['ユー', 'U'], ['ブイ', 'V'], ['ワイ', 'Y']
@@ -26,6 +26,9 @@
         var s = toHankaku(toKatakana(text)).toUpperCase();
         s = s.replace(/ハイフン|ノ|の/g, '');
         KANA_LETTERS.forEach(function (p) { s = s.split(p[0]).join(p[1]); });
+        // 数字の読み（「ゼロヨン」→04 など）
+        [['ゼロ', '0'], ['レイ', '0'], ['マル', '0'], ['イチ', '1'], ['ヨン', '4'], ['サン', '3'], ['ロク', '6'], ['ナナ', '7'],
+         ['ハチ', '8'], ['キュウ', '9'], ['キュー', '9'], ['ニ', '2'], ['ゴ', '5']].forEach(function (p) { s = s.split(p[0]).join(p[1]); });
         return s;
     }
     function normModel(m) {
@@ -53,45 +56,70 @@
         return m ? m[1] : '';
     }
 
+    // 製品名を、話した言葉と比べる単語に分ける（3文字以上）
+    var NAME_WORDS = {};
+    function nameWords(name) {
+        if (NAME_WORDS[name]) return NAME_WORDS[name];
+        var w = toHankaku(name).toUpperCase().split(/[\s／/（）()・、,：:]+/).filter(function (x) {
+            if (/^[A-Z]{4,}$/.test(x)) return true;              // LIGHT・STANDARD などのブランド名
+            return x.length >= 2 && !/[0-9×]/.test(x) && !/^[A-Z.-]+$/.test(x);
+        });
+        NAME_WORDS[name] = w;
+        return w;
+    }
+
     // 候補を探す。点数の高い順に最大8件
+    // HINBAN_LIST の1行：[品番, 製品名, 種類, 廃番なら1, 製品ページ]
     function findCandidates(text) {
         var nk = readNouki(text);
         if (nk) text = toHankaku(text).replace(nk, ' ');   // 日付の数字を品番とまちがえないように
         var sp = normSpeech(text);
         var flat = sp.replace(/[^A-Z0-9]/g, '');
-        var nums = (sp.match(/\d{2,}/g) || []);
-        var wantPost = /ポスト/.test(text);
-        var wantBox = /宅配|ボックス|BOX/i.test(text);
+        var nums = (flat.match(/\d{2,}/g) || []);
+        var raw = toHankaku(toKatakana(text)).toUpperCase();
+        // 言い方のちがい（カタカナのブランド名、送りがな など）をそろえる
+        [['ナスタボックス', '宅配ボックス'], ['ライト', 'LIGHT'], ['スタンダード', 'STANDARD'], ['プラス', 'PLUS'],
+         ['ディーオール', 'D-ALL'], ['物干シ', '物干'], ['モノホシ', '物干'], ['インターフォン', 'インターホン']].forEach(function (p) { raw = raw.split(p[0]).join(p[1]); });
+        if (raw.indexOf('物干') >= 0) raw += ' 物干';
         var out = [];
         HINBAN_LIST.forEach(function (row, idx) {
             var key = normModel(row[0]);
+            var short = key.replace(/^KS/, '');
             var score = 0;
             if (key && flat.indexOf(key) >= 0) {
-                score = 100 + key.length;                  // 品番がまるごと聞き取れた
+                score = 100 + key.length;                    // 品番がまるごと聞き取れた
+            } else if (short.length >= 3 && flat.indexOf(short) >= 0) {
+                score = 90 + short.length;                   // 「KS-」を省いて言った
             } else {
-                var main = (key.match(/\d{2,}/) || [''])[0]; // 品番の中の主な数字（301 など）
-                if (main && nums.indexOf(main) >= 0) {
+                var main = (short.match(/\d{2,}/) || [''])[0];  // 品番の中の主な数字（301 など）
+                if (main && nums.some(function (n) { return n.indexOf(main) >= 0; })) {
                     score = 50;
-                    var letters = key.replace(/^KS/, '').match(/^[A-Z]+/);
-                    if (letters && flat.indexOf(letters[0]) >= 0) score += 20;  // MB・TLP など
+                    var letters = short.match(/^[A-Z]+/);
+                    if (letters && flat.indexOf(letters[0]) >= 0) score += 20;  // MB・TL など
                 }
             }
+            // 製品名の単語（床下換気口・宅配ボックス など）が話した中にあれば
+            var nameHit = 0;
+            nameWords(row[1] || '').forEach(function (w) {          // 合った言葉の数だけ点を足す
+                if (raw.indexOf(toKatakana(w)) >= 0) nameHit += w.length;
+                else if (w.indexOf('物干') >= 0 && raw.indexOf('物干') >= 0) nameHit += 2;
+            });
+            if (nameHit) score += (score ? 10 : 20 + nameHit);
+            if (score > 0 && row[2] && raw.indexOf(row[2]) >= 0) score += 5;     // 種類（ポスト・換気口）も言っていれば
             if (score > 0) {
-                if (wantPost && row[1].indexOf('ポスト') === 0) score += 10;
-                if (wantBox && row[1].indexOf('宅配') >= 0) score += 10;
-                if (!row[2]) score += 5;                    // 廃番でないものを先に
-                out.push({ model: row[0], cat: row[1], haiban: row[2], score: score, idx: idx });
+                if (!row[3]) score += 8;                     // 販売中のものを先に
+                out.push({ model: row[0], name: row[1] || row[2] || '', haiban: row[3], url: row[4], score: score, idx: idx });
             }
         });
         out.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });
         out = out.slice(0, 8);
         // 一覧に無い品番らしい文字（英字2つ以上＋数字）も候補にする
-        var raw = sp.replace(/[^A-Z0-9-]/g, ' ').match(/[A-Z]{2,}[A-Z0-9-]*\d[A-Z0-9-]*/g) || [];
-        raw.forEach(function (r) {
+        var rawModels = sp.replace(/[^A-Z0-9-]/g, ' ').match(/[A-Z]{2,}[A-Z0-9-]*\d[A-Z0-9-]*/g) || [];
+        rawModels.forEach(function (r) {
             var k = r.replace(/-/g, '');
             var known = HINBAN_LIST.some(function (row) { return normModel(row[0]).indexOf(k) >= 0; });
             if (!known && !out.some(function (o) { return o.model === r; })) {
-                out.push({ model: r, cat: '一覧にない品番', haiban: 0, score: 1, idx: 9999 });
+                out.push({ model: r, name: '一覧にない品番', haiban: 0, score: 1, idx: 99999 });
             }
         });
         return out;
@@ -127,7 +155,7 @@
             b.className = 'vq-cand';
             b.innerHTML = '<span class="vq-cand-model"></span><span class="vq-cand-cat"></span>';
             b.querySelector('.vq-cand-model').textContent = c.model;
-            b.querySelector('.vq-cand-cat').textContent = c.haiban ? '廃番' : c.cat;
+            b.querySelector('.vq-cand-cat').textContent = (c.haiban ? '廃番 ' : '') + (c.name.length > 18 ? c.name.slice(0, 18) + '…' : c.name);
             if (c.haiban) b.classList.add('vq-haiban');
             b.onclick = function () { addPicked(c.model, qty, c.haiban); };
             box.appendChild(b);
