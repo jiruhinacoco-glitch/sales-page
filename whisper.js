@@ -42,6 +42,13 @@
         var r = { o: o, ctx: ctx, chunks: [], stream: null, node: null, src: null, done: false, spoke: false, quiet: 0, t0: Date.now(), fl: 1 };
         rec = r;
         prepare().catch(function () {});              // 録っている間に部品の読み込みも進める
+        // 見張り：音が3秒届かない／10秒たった、のどちらでも必ず止める（「聞いています」のまま止まらないのを防ぐ）
+        r.tm = setInterval(function () {
+            if (r.done) { clearInterval(r.tm); return; }
+            var t = Date.now() - r.t0;
+            if (!r.chunks.length && t > 3500) { r.noAudio = true; stop(); }
+            else if (t > 10500) stop();
+        }, 500);
         navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }).then(function (st) {
             if (r.done) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
             r.stream = st;
@@ -76,14 +83,14 @@
     function stop() {
         var r = rec;
         if (!r || r.done) return;
-        r.done = true; rec = null;
+        r.done = true; rec = null; clearInterval(r.tm);
         try { r.node && r.node.disconnect(); r.src && r.src.disconnect(); } catch (e) {}
         if (r.stream) r.stream.getTracks().forEach(function (t) { t.stop(); });
         var o = r.o, rate = r.ctx.sampleRate;
         var n = 0; r.chunks.forEach(function (c) { n += c.length; });
         try { r.ctx.close(); } catch (e) {}
         if (!r.spoke || n < rate * 0.3) {
-            if (o.onError) o.onError('no-speech');
+            if (o.onError) o.onError(r.noAudio ? 'no-audio' : 'no-speech');
             if (o.onEnd) o.onEnd();
             return;
         }

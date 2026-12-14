@@ -71,7 +71,10 @@
         useW = true;
         NNWhisper.prepare().catch(function () {});
         if (o.onError) o.onError('ios-deaf');
-        R = null; finish();
+        // もう Safari の聞き取りは使わないので、終わらせてマイクを手放させる（つかんだままだと録音に音が来ない）
+        var old = R; R = null;
+        try { old && old.abort(); } catch (x) {}
+        finish();
     }
     function beginW(o) {
         owner = o; busy = true;
