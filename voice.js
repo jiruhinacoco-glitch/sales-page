@@ -255,6 +255,7 @@
         catch (e) { return []; }
     }
     function saveHist(entry) {
+        return;   // 前回の依頼は覚えない（欄を削除したため）
         try {
             var sig = JSON.stringify([entry.bukken, entry.items]);
             var h = loadHist().filter(function (x) { return JSON.stringify([x.bukken, x.items]) !== sig; });   // 同じ内容は新しい方だけ残す
@@ -263,6 +264,10 @@
         } catch (e) {}
     }
     function renderHist() {
+        // 「前回の依頼から」の欄は使わない（本人の指示で削除）。端末に残っていた記録も消す
+        $('vqHist').style.display = 'none';
+        try { localStorage.removeItem(HKEY); } catch (e) {}
+        return;
         var h = picked.length ? [] : loadHist().slice(0, 3);        // 品番を選んだら隠す（画面に入りきるように）
         $('vqHist').style.display = h.length ? 'block' : 'none';
         var box = $('vqHistList');
