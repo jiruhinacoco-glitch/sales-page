@@ -262,6 +262,7 @@ body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-
 button, input, textarea, select { font-family: inherit; }
 .btn-main, .request-title, .nn-dlg > div > div:first-child, .nn-dlg button, .nn-dlg a[href^="tel"],
 .vq-mic, .vq-cand-model, .vq-row-model, .vq-total, .vq-hist-items, .kz-old, .kz-new a { font-weight: 900 !important; }
+.nn-dlg > div { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }   /* ウィンドウの中で端まで動かしても、後ろへ伝えない */
 </style>
 </head>
 <body>
@@ -730,14 +731,14 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="mail.js"></script>
-<script src="photos.js?v=20261215x"></script>
-<script src="whisper.js?v=20261215x"></script>
-<script src="speech.js?v=20261215x"></script>
-<script src="hinban.js?v=20261215x"></script>
-<script src="kouzoku.js?v=20261215x"></script>
-<script src="prices.js?v=20261215x"></script>
-<script src="voice.js?v=20261215x"></script>
-<script src="extra.js?v=20261215x"></script>
+<script src="photos.js?v=20261215y"></script>
+<script src="whisper.js?v=20261215y"></script>
+<script src="speech.js?v=20261215y"></script>
+<script src="hinban.js?v=20261215y"></script>
+<script src="kouzoku.js?v=20261215y"></script>
+<script src="prices.js?v=20261215y"></script>
+<script src="voice.js?v=20261215y"></script>
+<script src="extra.js?v=20261215y"></script>
 <script>
 function showCallDialog() {
     document.getElementById('callDialog').style.display = 'flex';
@@ -771,6 +772,32 @@ function sendMailAndClose(type, dialogId) {
         if (e.target === this) { if (id === 'voiceDialog') closeVoiceDialog(); else closeDialog(id); }
     });
 });
+</script>
+<script>
+// ウィンドウを開いているあいだは、後ろのページを止める（iPhone は指の動きが後ろへ伝わって動いてしまうため）
+(function () {
+    var dl = [].slice.call(document.querySelectorAll('.nn-dlg')), locked = false, y = 0, bs = document.body.style;
+    function update() {
+        var open = dl.some(function (d) { return d.style.display && d.style.display !== 'none'; });
+        if (open && !locked) {
+            y = window.pageYOffset || document.documentElement.scrollTop || 0;
+            bs.position = 'fixed'; bs.top = (-y) + 'px'; bs.left = '0'; bs.right = '0'; bs.width = '100%';
+            locked = true;
+        } else if (!open && locked) {
+            bs.position = ''; bs.top = ''; bs.left = ''; bs.right = ''; bs.width = '';
+            window.scrollTo(0, y);
+            locked = false;
+        }
+    }
+    if (window.MutationObserver) {
+        var mo = new MutationObserver(update);
+        dl.forEach(function (d) { mo.observe(d, { attributes: true, attributeFilter: ['style'] }); });
+    }
+    // ウィンドウの外（暗いところ）を指でなぞっても、何も動かさない
+    dl.forEach(function (d) {
+        d.addEventListener('touchmove', function (e) { if (e.target === d) e.preventDefault(); }, { passive: false });
+    });
+})();
 </script>
 </body>
 </html>
