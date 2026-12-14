@@ -72,6 +72,13 @@
     // 色の言い方 → 品番の末尾の記号
     var COLORS = [['ブラック', ['BK']], ['クロ', ['BK']], ['ホワイト', ['W', 'WH', 'MWH']], ['シロ', ['W', 'WH']], ['シルバー', ['SV']],
                   ['ステンレス', ['S', 'ST']], ['ブロンズ', ['BR']], ['グレー', ['G', 'GS', 'LG', 'MLG']], ['ブラウン', ['BR']]];
+    // 品番の頭から何文字が、話した言葉の中にそのまま入っているか（KSを省いた言い方も見る）
+    function prefixLen(key, flat) {
+        for (var n = key.length; n >= 7; n--) if (flat.indexOf(key.slice(0, n)) >= 0) return n;
+        var s = key.replace(/^KS/, '');
+        for (var m = s.length; m >= 5; m--) if (flat.indexOf(s.slice(0, m)) >= 0) return m + 2;
+        return 0;
+    }
     var BASEKEY = {};
     function baseKeys(row) {
         var b = row[5] || '';
@@ -95,7 +102,7 @@
         HINBAN_LIST.forEach(function (row, idx) {
             var key = normModel(row[0]);
             var short = key.replace(/^KS/, '');
-            var score = 0, bk = 0;
+            var score = 0, bk = 0, pl = 0;
             baseKeys(row).forEach(function (b) {             // 親の品番（KS-TL04R など）を言った
                 var bs = b.replace(/^KS/, '');
                 if (flat.indexOf(b) >= 0) bk = Math.max(bk, b.length);
@@ -105,6 +112,8 @@
                 score = 120 + key.length;                    // 具体品番がまるごと聞き取れた
             } else if (short.length >= 3 && flat.indexOf(short) >= 0) {
                 score = 110 + short.length;                  // 「KS-」を省いて言った
+            } else if ((pl = prefixLen(key, flat)) >= 7) {
+                score = 85 + pl;                             // 品番の頭の部分（KS-MB4002PY など）を言った → 頭が長く合うものほど先に
             } else if (bk) {
                 score = 80 + bk;                             // 親の品番を言った → その下の具体品番を並べる
             } else {
