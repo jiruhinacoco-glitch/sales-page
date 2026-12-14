@@ -231,11 +231,11 @@
         listening = on;
         if (!frameMic) {
             $('vqMic').classList.toggle('vq-on', on);
-            $('vqMicLabel').textContent = on ? '聞いています（押すと止まる）' : '押して話す';
+            $('vqMicLabel').textContent = on ? (window.NNSpeech && NNSpeech.isIos ? '聞いています（話し終わると止まる）' : '聞いています（押すと止まる）') : '押して話す';
         }
         if (msg) setStatus(msg);
         else if (on) setStatus('聞いています…');
-        else if ($('vqStatus').textContent === '聞いています…') setStatus('候補から品番を選んでください');
+        else if (/^聞いています…$|^「どうぞ」|^話し終わると/.test($('vqStatus').textContent)) setStatus('候補から品番を選んでください');
     }
     // 画面を閉じる・開き直す・ほかのアプリへ切り替えるとき：止めて、あとから届く文字も捨てる
     function stopMic() {
@@ -264,9 +264,13 @@
         });
     }
 
+    var gotText = false;
     var KB_MSG = 'キーボードの🎤（右下）を押して話してください。話し終わったら、キーボードの外を押します。';
     function startListen() {
         if (!window.NNSpeech) return;
+        // iPhoneは途中で止めない。文字が出始めていれば待ってもらい、まだ何も出ていなければ新しく聞き直す
+        if (listening && NNSpeech.isIos && gotText) { setStatus('話し終わると自動で止まります'); return; }
+        if (listening && NNSpeech.isIos) setMicUi(false);
         if (listening) { setMicUi(false); NNSpeech.stop(); return; }   // 聞いている最中に押したら止める
         if (NNSpeech.useKeyboard()) {                                    // iPhoneの2回目から：キーボードの音声入力
             var tx = $('vqText');
@@ -276,12 +280,14 @@
             return;
         }
         var my = ++sess;
+        gotText = false;
         var base = $('vqText').value.trim();
         var errMsg = '';
-        setMicUi(true);
+        setMicUi(true, NNSpeech.isIos ? '「どうぞ」の声のあとに話してください' : '');
         NNSpeech.listen({
             onText: function (t) {
                 if (my !== sess) return;
+                gotText = true;
                 $('vqText').value = (base ? base + ' ' : '') + t;
                 renderCandidates();
             },

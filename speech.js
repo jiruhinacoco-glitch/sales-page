@@ -30,41 +30,60 @@
                 if (e.results[i].isFinal) fin = true;
             }
             if (owner.onText) owner.onText(t, fin);
-            if (fin) { try { R.stop(); } catch (x) {} }   // 言い終わったら、こちらから終わらせる（iPhoneで次に進めるように）
+            // 言い終わったら、こちらから終わらせる。ただし iPhone は途中で止めると、そのあと Safari を閉じるまで
+            // 二度と文字にならない（Safari の不具合 WebKit 321436）。iPhone は自然に終わるのを待つ。
+            if (fin && !ios) { try { R.stop(); } catch (x) {} }
         };
         R.onerror = function (e) { if (owner && owner.onError) owner.onError(e.error); };
         R.onend = finish;
     }
     function finish() {
         clearTimeout(wd); clearTimeout(nr);
-        if (ios) iosUsed = true;
         busy = false;
         var o = owner; owner = null;
         if (o && o.onEnd) o.onEnd();
         if (pending) { var p = pending; pending = null; begin(p); }
     }
+    // iPhone：聞き取りの前に短い声（「どうぞ」）を流し、言い終わってから聞き取りを始める。
+    // こうすると2回目以降も文字になる、と Safari の不具合の報告（WebKit 321436）にある回避方法。
+    function cue(go) {
+        var ss = window.speechSynthesis, U = window.SpeechSynthesisUtterance;
+        var done = false;
+        function g() { if (done) return; done = true; setTimeout(go, 400); }
+        if (!ss || !U) { g(); return; }
+        try {
+            ss.cancel();
+            var u = new U('どうぞ');
+            u.lang = 'ja-JP';
+            u.rate = 1.1;
+            u.onend = g;
+            u.onerror = g;
+            ss.speak(u);
+        } catch (e) { g(); }
+        setTimeout(g, 3000);                      // 声の終わりの合図が来なくても、3秒で始める
+    }
     function begin(o) {
-        if (!R) make();
+        if (ios) { R = null; make(); }            // iPhone：毎回新しい係で
+        else if (!R) make();
         owner = o;
         busy = true;
         clearTimeout(wd);
+        if (ios) {
+            // iPhone は止めない（止めると次から文字にならない）。25秒たっても終わらなければ、受け取りだけやめる
+            wd = setTimeout(function () { if (owner === o) { R = null; finish(); } }, 25000);
+            cue(function () {
+                if (owner !== o) { busy = false; return; }
+                try { R.start(); }
+                catch (e) { busy = false; owner = null; if (o.onError) o.onError('start-failed'); if (o.onEnd) o.onEnd(); }
+            });
+            return;
+        }
         // 20秒たっても終わらなければ止める。止めても終わりの合図が来なければ、係を作り直す
         wd = setTimeout(function () {
             if (owner !== o) return;
             try { R.abort(); } catch (x) {}
             setTimeout(function () { if (owner === o) { R = null; finish(); } }, 1500);
         }, 20000);
-        if (ios) {
-            // 7秒たっても文字が1つも来なければ、止めてキーボードの音声入力に切り替える
-            clearTimeout(nr);
-            nr = setTimeout(function () {
-                if (owner !== o) return;
-                iosUsed = true;
-                if (o.onError) o.onError('ios-no-result');
-                try { R.abort(); } catch (x) {}
-                setTimeout(function () { if (owner === o) { R = null; finish(); } }, 800);
-            }, 7000);
-        }
         try { R.start(); }
         catch (e) {
             // 前の聞き取りがまだ残っていた：作り直してもう一度
@@ -125,7 +144,7 @@
         // キーボードの音声入力を使うべきか（音声の仕組みが無い／iPhoneで1回使った）
         useKeyboard: function () { return !Rec; },
         // iPhone は🎤を「聞き取り用の小さなページ（mic.html）」にして、使うたびに作り直す
-        useFrame: !!Rec && ios,
+        useFrame: false,   // 小さなページ方式は効かなかった（WebKit 321436 の報告でも同じ）
         mountMic: mountMic,
         // 文字の欄にカーソルを入れてキーボードを開く（ボタンを押した瞬間に呼ぶこと。あとからだとiPhoneはキーボードを開かない）
         focusForDictation: function (el) {
@@ -137,6 +156,11 @@
             if (!Rec) return;
             if (!busy) { begin(o); return; }
             var old = owner; owner = null;
+            if (ios) {                           // iPhone：前のは止めずに放っておき、新しい係ですぐ始める
+                if (old && old.onEnd) old.onEnd();
+                pending = null; busy = false; begin(o);
+                return;
+            }
             if (old && old.onEnd) old.onEnd();
             pending = o;
             try { R.abort(); } catch (x) {}
@@ -149,6 +173,7 @@
             pending = null;
             if (!busy) return;
             var o = owner;
+            if (ios) { owner = null; if (o && o.onEnd) o.onEnd(); return; }   // iPhone：止めずに、受け取りだけやめる
             try { R.stop(); } catch (x) {}
             setTimeout(function () {
                 if (!busy || owner !== o) return;

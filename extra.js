@@ -21,6 +21,7 @@
     function listenOnce(btn, onText, input) {
         if (!window.NNSpeech) return;
         if (NNSpeech.useKeyboard()) { NNSpeech.focusForDictation(input); return; }   // iPhoneの2回目から：キーボードの音声入力
+        if (curBtn === btn && NNSpeech.isIos) return;                       // iPhoneは途中で止めない（話し終わると自動で止まる）
         if (curBtn === btn) { btn.classList.remove('vq-on'); curBtn = null; NNSpeech.stop(); return; }  // 聞いている最中に押したら止める
         if (curBtn) curBtn.classList.remove('vq-on');
         curBtn = btn;
