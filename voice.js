@@ -115,16 +115,16 @@
         HINBAN_LIST.forEach(function (row, idx) {
             var key = normModel(row[0]);
             var short = key.replace(/^KS/, '');
-            var score = 0, bk = 0, pl = 0;
+            var score = 0, bk = 0, pl = 0, whole = false;
             baseKeys(row).forEach(function (b) {             // 親の品番（KS-TL04R など）を言った
                 var bs = b.replace(/^KS/, '');
                 if (flat.indexOf(b) >= 0) bk = Math.max(bk, b.length);
                 else if (bs.length >= 3 && flat.indexOf(bs) >= 0) bk = Math.max(bk, bs.length);
             });
             if (key && flat.indexOf(key) >= 0) {
-                score = 120 + key.length;                    // 具体品番がまるごと聞き取れた
+                score = 120 + key.length * 3; whole = true;  // 具体品番がまるごと聞き取れた（長く合ったものほど先に：2L-S を 2L より上に）
             } else if (short.length >= 3 && flat.indexOf(short) >= 0) {
-                score = 110 + short.length;                  // 「KS-」を省いて言った
+                score = 110 + short.length * 3; whole = true;  // 「KS-」を省いて言った
             } else if ((pl = prefixLen(key, flat)) >= 7) {
                 score = 85 + pl;                             // 品番の頭の部分（KS-MB4002PY など）を言った → 頭が長く合うものほど先に
             } else if (bk) {
@@ -167,7 +167,7 @@
                         if (COLOR_NAMES.some(function (c) { return tail.indexOf(c) >= 0 || c.indexOf(tail) >= 0; })) break;  // 色は後ろだけでは合わせない
                         if (raw.indexOf(tail) >= 0) { score += 5; return; }
                     }
-                    score -= 1;
+                    if (!whole) score -= 1;                                     // 品番を丸ごと言ったときは、中身の言葉が無くても引かない
                 });
                 var ko = raw.match(/(\d+)\s*戸/);                                // 「2戸」と言えば「2戸用」に
                 if (ko && nm.indexOf(ko[1] + '戸用') >= 0 && raw.indexOf(ko[1] + '戸用') < 0) score += 8;
@@ -177,7 +177,7 @@
                 if (!c[1].some(function (s) { return new RegExp('-' + s + '$').test(row[0]); })) return;
                 var noColor = normModel(row[0].replace(/-[A-Z]+$/, ''));         // 色の記号を除いた品番を、そのまま言っていれば
                 var nc = noColor.replace(/^KS/, '');
-                if (flat.indexOf(noColor) >= 0 || (nc.length >= 3 && flat.indexOf(nc) >= 0)) score = Math.max(score, 125 + noColor.length);
+                if (flat.indexOf(noColor) >= 0 || (nc.length >= 3 && flat.indexOf(nc) >= 0)) score = Math.max(score, 125 + noColor.length * 3);
             });
             if (score > 0) {
                 if (!row[3]) score += 8;                     // 販売中のものを先に
@@ -185,7 +185,7 @@
             }
         });
         out.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });
-        out = out.slice(0, 12);
+        out = out.slice(0, 10);              // 画面を下へ動かさずに見られる数（2列×5段）
         // 一覧に無い品番らしい文字（英字2つ以上＋数字）も候補にする
         var rawModels = sp.replace(/[^A-Z0-9-]/g, ' ').match(/[A-Z]{2,}[A-Z0-9-]*\d[A-Z0-9-]*/g) || [];
         rawModels.forEach(function (r) {
