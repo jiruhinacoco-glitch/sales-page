@@ -359,15 +359,15 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
             <button id="vqMic" class="vq-mic" type="button" onclick="vqMic()">🎤 <span id="vqMicLabel">押して話す</span></button>
         </div>
         <textarea id="vqText" class="vq-text" rows="2" placeholder="話した内容がここに出ます（手で直せます）" oninput="vqTyped()"></textarea>
+        <div id="vqPickedWrap" style="display:none; margin-top:6px; text-align:left;">
+            <div style="font-size:11px; font-weight:bold;">見積をお願いする品番</div>
+            <div id="vqPicked"></div>
+        </div>
         <div style="font-size:11px; font-weight:bold; text-align:left; margin-top:6px;">品番の候補（押すと追加）</div>
         <div id="vqCands" class="vq-cands"></div>
         <div class="vq-fields">
             <label>物件名<input id="vqBukken" type="text" placeholder="例：〇〇マンション" oninput="vqManual(this)"></label>
             <label>希望納期<input id="vqNouki" type="text" placeholder="例：来月末" oninput="vqManual(this)"></label>
-        </div>
-        <div id="vqPickedWrap" style="display:none; margin-top:10px; text-align:left;">
-            <div style="font-size:11px; font-weight:bold;">見積をお願いする品番</div>
-            <div id="vqPicked"></div>
         </div>
         <div style="display:flex; gap:12px; justify-content:center; margin-top:14px;">
             <button id="vqSend" onclick="sendVoiceQuote()" style="flex:1; background:linear-gradient(135deg, #4a6a9a, #2d4d7a); color:#fff; border:none; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer; box-shadow:0 3px 8px rgba(45,77,122,0.4);">依頼</button>
@@ -638,12 +638,12 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="mail.js"></script>
-<script src="whisper.js?v=20261215n"></script>
-<script src="speech.js?v=20261215n"></script>
-<script src="hinban.js?v=20261215n"></script>
-<script src="kouzoku.js?v=20261215n"></script>
-<script src="voice.js?v=20261215n"></script>
-<script src="extra.js?v=20261215n"></script>
+<script src="whisper.js?v=20261215p"></script>
+<script src="speech.js?v=20261215p"></script>
+<script src="hinban.js?v=20261215p"></script>
+<script src="kouzoku.js?v=20261215p"></script>
+<script src="voice.js?v=20261215p"></script>
+<script src="extra.js?v=20261215p"></script>
 <script>
 function showCallDialog() {
     document.getElementById('callDialog').style.display = 'flex';
