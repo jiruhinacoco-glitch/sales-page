@@ -248,6 +248,42 @@
         renderPicked();
     }
 
+    // ---------- 前回の依頼（この端末に最大5件まで覚える） ----------
+    var HKEY = 'nasta_vq_hist';
+    function loadHist() {
+        try { var h = JSON.parse(localStorage.getItem(HKEY) || '[]'); return Array.isArray(h) ? h.filter(function (x) { return x && Array.isArray(x.items) && x.items.length; }) : []; }
+        catch (e) { return []; }
+    }
+    function saveHist(entry) {
+        try {
+            var sig = JSON.stringify([entry.bukken, entry.items]);
+            var h = loadHist().filter(function (x) { return JSON.stringify([x.bukken, x.items]) !== sig; });   // 同じ内容は新しい方だけ残す
+            h.unshift(entry);
+            localStorage.setItem(HKEY, JSON.stringify(h.slice(0, 5)));
+        } catch (e) {}
+    }
+    function renderHist() {
+        var h = picked.length ? [] : loadHist().slice(0, 3);        // 品番を選んだら隠す（画面に入りきるように）
+        $('vqHist').style.display = h.length ? 'block' : 'none';
+        var box = $('vqHistList');
+        box.innerHTML = '';
+        h.forEach(function (x) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'vq-hist';
+            b.innerHTML = '<div class="vq-hist-top"></div><div class="vq-hist-items"></div>';
+            b.querySelector('.vq-hist-top').textContent = (x.d || '') + (x.bukken ? '　' + x.bukken : '');
+            b.querySelector('.vq-hist-items').textContent = x.items.map(function (p) { return p.model + ' ×' + (p.qty || 1); }).join('、');
+            b.onclick = function () {
+                picked = x.items.map(function (p) { return { model: p.model, qty: String(p.qty || '1'), haiban: p.haiban ? 1 : 0 }; });
+                if (x.bukken && !$('vqBukken').value) { $('vqBukken').value = x.bukken; $('vqBukken').dataset.manual = '1'; }
+                renderPicked();
+                setStatus('前回と同じ内容を入れました。台数や物件名を直せます');
+            };
+            box.appendChild(b);
+        });
+    }
+
     function renderPicked() {
         var box = $('vqPicked');
         box.innerHTML = '';
@@ -267,6 +303,7 @@
             row.querySelector('.vq-del').onclick = function () { picked.splice(i, 1); renderPicked(); };
             box.appendChild(row);
         });
+        renderHist();
     }
 
     // 🎤の見た目と状態（聞き取りそのものは speech.js の NNSpeech がする）
@@ -411,6 +448,9 @@
             '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼先様：\r\n\r\n' + lines +
             '・希望納期：' + $('vqNouki').value.trim() + '\r\n・相談/質問事項：\r\n\r\n' +
             '（音声入力の内容：' + $('vqText').value.trim() + '）\r\n\r\nよろしくお願い致します。\r\n\r\n';
+        var now = new Date();
+        saveHist({ d: (now.getMonth() + 1) + '/' + now.getDate(), bukken: $('vqBukken').value.trim(),
+                   items: picked.map(function (p) { return { model: p.model, qty: p.qty || '1', haiban: p.haiban ? 1 : 0 }; }) });
         closeVoiceDialog();
         window.location.href = 'mailto:' + email + '?subject=' + encodeURIComponent('■見積依頼（音声）') + '&body=' + encodeURIComponent(body);
     };

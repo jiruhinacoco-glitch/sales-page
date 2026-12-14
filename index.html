@@ -141,6 +141,9 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 .vq-cand-model { font-size: 13px; font-weight: bold; color: #2d4d7a; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vq-cand-cat { font-size: 9px; color: #666; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vq-cand.vq-haiban { background: #f2f2f2; border-color: #aaa; }
+.vq-hist { display: block; width: 100%; margin-top: 4px; background: #fff8ec; border: 1px solid #c9a46a; border-radius: 6px; padding: 4px 8px; text-align: left; font-family: inherit; cursor: pointer; }
+.vq-hist-top { font-size: 10px; color: #7a5a2a; }
+.vq-hist-items { font-size: 12px; font-weight: bold; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 画面の高さが低いスマホ（iPhone SE など）：見積画面を下へ動かさずに見られるよう、すき間を詰める */
 @media (max-height: 720px) {
   #voiceDialog > div { padding: 8px 10px !important; }
@@ -374,6 +377,10 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
         <div id="vqPickedWrap" style="display:none; margin-top:6px; text-align:left;">
             <div style="font-size:11px; font-weight:bold;">見積をお願いする品番</div>
             <div id="vqPicked"></div>
+        </div>
+        <div id="vqHist" style="display:none; margin-top:6px; text-align:left;">
+            <div style="font-size:11px; font-weight:bold;">前回の依頼から（押すと同じ内容が入ります）</div>
+            <div id="vqHistList"></div>
         </div>
         <div style="font-size:11px; font-weight:bold; text-align:left; margin-top:6px;">品番の候補（押すと追加）</div>
         <div id="vqCands" class="vq-cands"></div>
@@ -650,12 +657,12 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="mail.js"></script>
-<script src="whisper.js?v=20261215r"></script>
-<script src="speech.js?v=20261215r"></script>
-<script src="hinban.js?v=20261215r"></script>
-<script src="kouzoku.js?v=20261215r"></script>
-<script src="voice.js?v=20261215r"></script>
-<script src="extra.js?v=20261215r"></script>
+<script src="whisper.js?v=20261215s"></script>
+<script src="speech.js?v=20261215s"></script>
+<script src="hinban.js?v=20261215s"></script>
+<script src="kouzoku.js?v=20261215s"></script>
+<script src="voice.js?v=20261215s"></script>
+<script src="extra.js?v=20261215s"></script>
 <script>
 function showCallDialog() {
     document.getElementById('callDialog').style.display = 'flex';
