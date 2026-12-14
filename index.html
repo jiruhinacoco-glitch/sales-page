@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, shrink-to-fit=no">
 <title>Nasta 佐野一貴</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,6 +22,8 @@
 <meta name="apple-mobile-web-app-title" content="Nasta佐野">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* 横にはみ出すものがあっても、ページが横に広がらないようにする（iPhoneでつまむと全体が縮んだまま戻らなくなるのを防ぐ） */
+html, body { overflow-x: clip; max-width: 100%; }
 body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; background-color: #fff; color: #333; line-height: 1.5; }
 .container { max-width: 480px; margin: 0 auto; background-color: #fff; }
 
