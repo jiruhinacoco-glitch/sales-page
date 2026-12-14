@@ -68,7 +68,18 @@
     }
 
     // 候補を探す。点数の高い順に最大8件
-    // HINBAN_LIST の1行：[品番, 製品名, 種類, 廃番なら1, 製品ページ]
+    // HINBAN_LIST の1行：[具体品番, 製品名, 種類, 廃番なら1, 製品ページ, 親の品番]
+    // 色の言い方 → 品番の末尾の記号
+    var COLORS = [['ブラック', ['BK']], ['クロ', ['BK']], ['ホワイト', ['W', 'WH', 'MWH']], ['シロ', ['W', 'WH']], ['シルバー', ['SV']],
+                  ['ステンレス', ['S', 'ST']], ['ブロンズ', ['BR']], ['グレー', ['G', 'GS', 'LG', 'MLG']], ['ブラウン', ['BR']]];
+    var BASEKEY = {};
+    function baseKeys(row) {
+        var b = row[5] || '';
+        if (BASEKEY[b]) return BASEKEY[b];
+        var ks = b.split(/[／\/]/).map(normModel).filter(function (k) { return k.length >= 4; });
+        BASEKEY[b] = ks;
+        return ks;
+    }
     function findCandidates(text) {
         var nk = readNouki(text);
         if (nk) text = toHankaku(text).replace(nk, ' ');   // 日付の数字を品番とまちがえないように
@@ -84,11 +95,18 @@
         HINBAN_LIST.forEach(function (row, idx) {
             var key = normModel(row[0]);
             var short = key.replace(/^KS/, '');
-            var score = 0;
+            var score = 0, bk = 0;
+            baseKeys(row).forEach(function (b) {             // 親の品番（KS-TL04R など）を言った
+                var bs = b.replace(/^KS/, '');
+                if (flat.indexOf(b) >= 0) bk = Math.max(bk, b.length);
+                else if (bs.length >= 3 && flat.indexOf(bs) >= 0) bk = Math.max(bk, bs.length);
+            });
             if (key && flat.indexOf(key) >= 0) {
-                score = 100 + key.length;                    // 品番がまるごと聞き取れた
+                score = 120 + key.length;                    // 具体品番がまるごと聞き取れた
             } else if (short.length >= 3 && flat.indexOf(short) >= 0) {
-                score = 90 + short.length;                   // 「KS-」を省いて言った
+                score = 110 + short.length;                  // 「KS-」を省いて言った
+            } else if (bk) {
+                score = 80 + bk;                             // 親の品番を言った → その下の具体品番を並べる
             } else {
                 var main = (short.match(/\d{2,}/) || [''])[0];  // 品番の中の主な数字（301 など）
                 if (main && nums.some(function (n) { return n.indexOf(main) >= 0; })) {
@@ -105,13 +123,21 @@
             });
             if (nameHit) score += (score ? 10 : 20 + nameHit);
             if (score > 0 && row[2] && raw.indexOf(row[2]) >= 0) score += 5;     // 種類（ポスト・換気口）も言っていれば
+            if (score > 0) COLORS.forEach(function (c) {                        // 色を言っていれば、その色の末尾の品番を先に
+                if (raw.indexOf(c[0]) < 0) return;
+                if (!c[1].some(function (s) { return new RegExp('-' + s + '$').test(row[0]); })) return;
+                var noColor = normModel(row[0].replace(/-[A-Z]+$/, ''));         // 色の記号を除いた品番を、そのまま言っていれば
+                var nc = noColor.replace(/^KS/, '');
+                if (flat.indexOf(noColor) >= 0 || (nc.length >= 3 && flat.indexOf(nc) >= 0)) score = Math.max(score, 125 + noColor.length);
+                else score += 10;
+            });
             if (score > 0) {
                 if (!row[3]) score += 8;                     // 販売中のものを先に
                 out.push({ model: row[0], name: row[1] || row[2] || '', haiban: row[3], url: row[4], score: score, idx: idx });
             }
         });
         out.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });
-        out = out.slice(0, 8);
+        out = out.slice(0, 12);
         // 一覧に無い品番らしい文字（英字2つ以上＋数字）も候補にする
         var rawModels = sp.replace(/[^A-Z0-9-]/g, ' ').match(/[A-Z]{2,}[A-Z0-9-]*\d[A-Z0-9-]*/g) || [];
         rawModels.forEach(function (r) {
@@ -191,11 +217,13 @@
 
     // 🎤の見た目と状態（聞き取りそのものは speech.js の NNSpeech がする）
     var sess = 0;          // 閉じたあとに届いた文字を捨てるための番号
+    var frameMic = null;   // iPhone：🎤の場所に埋め込んだ聞き取り用の小さなページ
     function setMicUi(on, msg) {
         listening = on;
-        $('vqMic').classList.toggle('vq-on', on);
-        $('vqMicLabel').textContent = on ? '聞いています（押すと止まる）'
-            : (window.NNSpeech && NNSpeech.useKeyboard() ? '押して話す（キーボードの🎤）' : '押して話す');
+        if (!frameMic) {
+            $('vqMic').classList.toggle('vq-on', on);
+            $('vqMicLabel').textContent = on ? '聞いています（押すと止まる）' : '押して話す';
+        }
         if (msg) setStatus(msg);
         else if (on) setStatus('聞いています…');
         else if ($('vqStatus').textContent === '聞いています…') setStatus('候補から品番を選んでください');
@@ -204,7 +232,27 @@
     function stopMic() {
         sess++;
         if (listening) setMicUi(false);
-        if (window.NNSpeech) NNSpeech.stop();
+        if (frameMic) frameMic.stop();
+        else if (window.NNSpeech) NNSpeech.stop();
+    }
+    // iPhone：🎤ボタンを聞き取り用の小さなページに置き換える（結果の受け取りは下の startFrame の中）
+    function mountFrameMic() {
+        if (frameMic || !window.NNSpeech || !NNSpeech.useFrame) return;
+        $('vqMic').style.display = 'none';
+        var my = 0, base = '', errMsg = '';
+        frameMic = NNSpeech.mountMic($('vqMicWrap'), {
+            id: 'vq', height: '48px', label: '押して話す',
+            onStart: function () { my = ++sess; base = $('vqText').value.trim(); errMsg = ''; setMicUi(true); },
+            onText: function (t) { if (my !== sess) return; $('vqText').value = (base ? base + ' ' : '') + t; renderCandidates(); },
+            onError: function (code) {
+                if (my !== sess) return;
+                errMsg = (code === 'not-allowed' || code === 'service-not-allowed')
+                    ? 'マイクが使えません。設定でマイクと音声入力を許可してください。'
+                    : code === 'no-speech' ? '声が聞こえませんでした。もう一度押して話してください。'
+                    : code === 'aborted' ? '' : '聞き取れませんでした（' + code + '）。もう一度押して話してください。';
+            },
+            onEnd: function () { if (my !== sess) return; if (listening) setMicUi(false, errMsg); }
+        });
     }
 
     var KB_MSG = 'キーボードの🎤（右下）を押して話してください。話し終わったら、キーボードの外を押します。';
@@ -253,7 +301,7 @@
         $('vqCands').innerHTML = '';
         renderPicked();
         stopMic();
-        if (window.NNSpeech) $('vqMicLabel').textContent = NNSpeech.useKeyboard() ? '押して話す（キーボードの🎤）' : '押して話す';
+        mountFrameMic();
         if (Rec) {
             $('vqMicWrap').style.display = 'block';
             setStatus('例：「ポストの KS-MB301S を 3台」');

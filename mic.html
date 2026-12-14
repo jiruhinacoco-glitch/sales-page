@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎤</title>
+<!--
+  聞き取り用の小さなページ（iPhone用）。本体のページの🎤ボタンの場所に埋め込んで使う。
+  iPhone の Safari は「ページ1枚につき1回」しか聞き取りが文字にならないので、
+  本体は聞き取りが終わるたびに、このページを新しく作り直す（毎回「開いたばかりの1回目」になる）。
+  結果は postMessage で本体へ渡す：{ nnmic: id, ev: 'start' | 'text' | 'error' | 'end', text, fin, code }
+-->
+<style>
+html, body { margin: 0; padding: 0; height: 100%; background: transparent; overflow: hidden; }
+button {
+    width: 100%; height: 100%; border: none; border-radius: 8px; cursor: pointer;
+    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; font-weight: bold; color: #fff;
+    background: linear-gradient(135deg, #3f8a52, #2b6b3a);
+    -webkit-tap-highlight-color: transparent;
+}
+button.big { font-size: 16px; }
+button.small { font-size: 18px; border-radius: 6px; background: #2b6b3a; }
+button.on { background: linear-gradient(135deg, #e05555, #c03a3a); }
+button.small.on { background: #c03a3a; }
+</style>
+</head>
+<body>
+<button id="b" type="button"></button>
+<script>
+(function () {
+    var q = new URLSearchParams(location.search);
+    var id = q.get('id') || '';
+    var small = q.get('s') === '1';
+    var label = q.get('label') || '押して話す';
+    var b = document.getElementById('b');
+    var r = null, on = false, wd = null;
+    b.className = small ? 'small' : 'big';
+    function ui() { b.classList.toggle('on', on); b.textContent = small ? '🎤' : (on ? '🎤 聞いています（押すと止まる）' : '🎤 ' + label); }
+    function send(ev, extra) {
+        var m = { nnmic: id, ev: ev };
+        if (extra) for (var k in extra) m[k] = extra[k];
+        try { parent.postMessage(m, '*'); } catch (e) {}
+    }
+    function done() {
+        if (!on) return;
+        on = false; clearTimeout(wd); ui();
+        b.disabled = true;           // このページは使い終わり（本体がすぐ新しいページに作り直す）
+        send('end');
+    }
+    function stop() {
+        if (!on) return;
+        try { r.stop(); } catch (e) {}
+        setTimeout(function () { if (on) { try { r.abort(); } catch (e) {} done(); } }, 1500);
+    }
+    b.onclick = function () {
+        if (on) { stop(); return; }
+        var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Rec) { send('error', { code: 'no-api' }); send('end'); return; }
+        r = new Rec();
+        r.lang = 'ja-JP';
+        r.continuous = false;
+        r.interimResults = true;
+        r.maxAlternatives = 1;
+        r.onresult = function (e) {
+            var t = '', fin = false;
+            for (var i = 0; i < e.results.length; i++) { t += e.results[i][0].transcript; if (e.results[i].isFinal) fin = true; }
+            send('text', { text: t, fin: fin });
+            if (fin) { try { r.stop(); } catch (x) {} }
+        };
+        r.onerror = function (e) { send('error', { code: e.error }); };
+        r.onend = done;
+        on = true; ui();
+        send('start');
+        wd = setTimeout(function () { if (on) { try { r.abort(); } catch (x) {} setTimeout(done, 800); } }, 20000);
+        try { r.start(); }
+        catch (e) { send('error', { code: 'start-failed' }); done(); }
+    };
+    // 本体から「止めて」が来たら止める（画面を閉じたときなど）
+    window.addEventListener('message', function (e) { if (e.data && e.data.nnmicCmd === 'stop') stop(); });
+    ui();
+})();
+</script>
+</body>
+</html>

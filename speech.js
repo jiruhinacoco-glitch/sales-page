@@ -75,11 +75,58 @@
         }
     }
 
+    // ---------- iPhone 用：聞き取り用の小さなページを🎤の場所に埋め込む ----------
+    var frames = {};
+    function frameSrc(f) {
+        return 'mic.html?v=20261215f&id=' + encodeURIComponent(f.id) + '&s=' + (f.o.small ? 1 : 0) +
+            '&label=' + encodeURIComponent(f.o.label || '押して話す') + '&r=' + Date.now();
+    }
+    function newFrame(f) {
+        var el = document.createElement('iframe');
+        el.src = frameSrc(f);
+        el.setAttribute('allow', 'microphone');
+        el.setAttribute('title', '音声入力');
+        el.style.cssText = 'border:0;display:block;background:transparent;width:' + (f.o.width || '100%') + ';height:' + (f.o.height || '48px') + ';';
+        return el;
+    }
+    function rebuild(f) {                     // 使い終わったら作り直す（次も「開いたばかりの1回目」になる）
+        var el = newFrame(f);
+        if (f.el && f.el.parentNode) f.el.parentNode.replaceChild(el, f.el);
+        f.el = el;
+    }
+    window.addEventListener('message', function (e) {
+        var d = e.data;
+        if (!d || !d.nnmic || !frames[d.nnmic]) return;
+        var f = frames[d.nnmic];
+        if (!f.el || e.source !== f.el.contentWindow) return;   // 作り直す前の古いページからの知らせは捨てる
+        if (d.ev === 'start') { f.on = true; if (f.o.onStart) f.o.onStart(); }
+        else if (d.ev === 'text') { if (f.o.onText) f.o.onText(d.text || '', !!d.fin); }
+        else if (d.ev === 'error') { if (f.o.onError) f.o.onError(d.code); }
+        else if (d.ev === 'end') {
+            f.on = false;
+            if (f.o.onEnd) f.o.onEnd();
+            setTimeout(function () { if (!f.on) rebuild(f); }, 300);
+        }
+    });
+    function mountMic(holder, o) {
+        var f = frames[o.id] || { id: o.id };
+        f.o = o;
+        frames[o.id] = f;
+        if (!f.el || !holder.contains(f.el)) { f.el = newFrame(f); holder.appendChild(f.el); }
+        return {
+            stop: function () { if (f.on && f.el && f.el.contentWindow) f.el.contentWindow.postMessage({ nnmicCmd: 'stop' }, '*'); },
+            isOn: function () { return !!f.on; }
+        };
+    }
+
     window.NNSpeech = {
         ok: !!Rec,
         isIos: ios,
         // キーボードの音声入力を使うべきか（音声の仕組みが無い／iPhoneで1回使った）
-        useKeyboard: function () { return !Rec || (ios && iosUsed); },
+        useKeyboard: function () { return !Rec; },
+        // iPhone は🎤を「聞き取り用の小さなページ（mic.html）」にして、使うたびに作り直す
+        useFrame: !!Rec && ios,
+        mountMic: mountMic,
         // 文字の欄にカーソルを入れてキーボードを開く（ボタンを押した瞬間に呼ぶこと。あとからだとiPhoneはキーボードを開かない）
         focusForDictation: function (el) {
             try { el.focus(); var n = el.value.length; el.setSelectionRange(n, n); } catch (x) {}

@@ -65,11 +65,31 @@
         });
         if (more) box.insertAdjacentHTML('beforeend', '<div class="dlg-note">ほか ' + (hits.length - 30) + ' 件。品番をもう少し詳しく入れてください。</div>');
     }
+    // iPhone：小さな🎤も、聞き取り用の小さなページに置き換える
+    var frameMics = {};
+    function mountSmallMic(btnId, onText) {
+        if (frameMics[btnId] || !window.NNSpeech || !NNSpeech.useFrame) return;
+        var btn = $(btnId);
+        var holder = document.createElement('span');
+        holder.style.cssText = 'flex-shrink:0;width:42px;display:block;';
+        btn.parentNode.insertBefore(holder, btn);
+        btn.style.display = 'none';
+        var last = '', sent = false;
+        frameMics[btnId] = NNSpeech.mountMic(holder, {
+            id: btnId, small: true, width: '42px', height: btn.offsetHeight ? btn.offsetHeight + 'px' : '38px',
+            onStart: function () { last = ''; sent = false; },
+            onText: function (t, fin) { last = t; if (fin && !sent) { sent = true; onText(t); } },
+            onEnd: function () { if (!sent && last) { sent = true; onText(last); } }
+        });
+    }
+    function stopSmallMics() { for (var k in frameMics) frameMics[k].stop(); }
+
     window.showKouzokuDialog = function () {
         $('kzInput').value = '';
         $('kzMic').style.display = Rec ? '' : 'none';
         searchKouzoku('');
         open('kouzokuDialog');
+        mountSmallMic('kzMic', function (t) { $('kzInput').value = kanaToLetters(t).replace(/\s+/g, ''); kzSearch(); });
     };
     window.kzSearch = function () { searchKouzoku($('kzInput').value); };
     window.kzMic = function () {
@@ -82,6 +102,7 @@
         [].forEach.call(document.querySelectorAll('.rp-chip'), function (c) { c.classList.remove('on'); });
         $('rpMic').style.display = Rec ? '' : 'none';
         open('repairDialog');
+        mountSmallMic('rpMic', function (t) { var m = $('rpMemo'); m.value = (m.value ? m.value + ' ' : '') + t; });
     };
     window.rpToggle = function (el) { el.classList.toggle('on'); };
     window.rpMic = function () {
@@ -114,7 +135,7 @@
     ['kouzokuDialog', 'repairDialog', 'a2hsDialog'].forEach(function (id) {
         $(id).addEventListener('click', function (e) { if (e.target === this) close(id); });
     });
-    window.closeExtraDialog = close;
+    window.closeExtraDialog = function (id) { stopSmallMics(); close(id); };
     // すでにホーム画面から開いているときは、追加ボタンを出さない
     if (standalone && $('a2hsBtn')) $('a2hsBtn').style.display = 'none';
 })();
