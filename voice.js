@@ -221,10 +221,11 @@
         fillField('vqBukken', readBukken(text));
         fillField('vqNouki', readNouki(text));
         box.innerHTML = '';
+        updSend();
         if (!text) return;
         var list = findCandidates(text);
         if (!list.length) {
-            box.innerHTML = '<div style="font-size:12px; color:#888;">品番の候補が見つかりません。品番の数字（例：301）も話してみてください。</div>';
+            box.innerHTML = '<div style="font-size:12px; color:#888;">品番の候補はありません。このまま「依頼」を押すと、話した内容をそのままメールに入れます。</div>';
             return;
         }
         var qty = readQty(text);
@@ -336,12 +337,18 @@
         return '';
     }
 
+    // 依頼ボタン：品番を選んだとき、または話した内容（文字）があるときに押せる
+    function updSend() {
+        var ok = picked.length > 0 || !!$('vqText').value.trim();
+        $('vqSend').disabled = !ok;
+        $('vqSend').style.opacity = ok ? '1' : '0.45';
+    }
+
     function renderPicked() {
         var box = $('vqPicked');
         box.innerHTML = '';
         $('vqPickedWrap').style.display = picked.length ? 'block' : 'none';
-        $('vqSend').disabled = !picked.length;
-        $('vqSend').style.opacity = picked.length ? '1' : '0.45';
+        updSend();
         picked.forEach(function (p, i) {
             var row = document.createElement('div');
             row.className = 'vq-row';
@@ -506,7 +513,18 @@
 
     // 選んだ品番と数量を入れた見積依頼メールを開く
     window.sendVoiceQuote = function () {
-        if (!picked.length) return;
+        var said = $('vqText').value.trim();
+        if (!picked.length) {
+            // 品番を選んでいない：話した内容（要望・相談）をそのままメールに入れる
+            if (!said) return;
+            var body0 = '株式会社ナスタ\r\n札幌支店\r\n佐野様\r\n\r\nお世話になっております。\r\n以下の内容でご相談させてください。\r\n\r\n' +
+                '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼先様：\r\n\r\n' +
+                '・ご要望/ご相談内容：\r\n' + said + '\r\n\r\n' +
+                '・希望納期：' + $('vqNouki').value.trim() + '\r\n\r\nよろしくお願い致します。\r\n\r\n';
+            closeVoiceDialog();
+            window.location.href = 'mailto:' + email + '?subject=' + encodeURIComponent('■ご相談（音声）') + '&body=' + encodeURIComponent(body0);
+            return;
+        }
         var lines = '';
         picked.forEach(function (p, i) {
             lines += '・製品' + (i + 1) + '：' + p.model + (p.haiban ? '（廃番・後継品のご提案希望）' : '') + '\r\n' +
