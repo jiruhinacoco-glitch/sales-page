@@ -59,7 +59,7 @@
     var NAME_WORDS = {};
     function nameWords(name) {
         if (NAME_WORDS[name]) return NAME_WORDS[name];
-        var w = toHankaku(name).toUpperCase().split(/[\s／/（）()・、,：:]+/).filter(function (x) {
+        var w = toHankaku(name).toUpperCase().split(/[\s／/（）()・、,：:｜×]+/).filter(function (x) {
             if (/^[A-Z]{4,}$/.test(x)) return true;              // LIGHT・STANDARD などのブランド名
             return x.length >= 2 && !/[0-9×]/.test(x) && !/^[A-Z.-]+$/.test(x);
         });
@@ -70,14 +70,27 @@
     // 候補を探す。点数の高い順に最大8件
     // HINBAN_LIST の1行：[具体品番, 製品名, 種類, 廃番なら1, 製品ページ, 親の品番]
     // 色の言い方 → 品番の末尾の記号
-    var COLORS = [['ブラック', ['BK']], ['クロ', ['BK']], ['ホワイト', ['W', 'WH', 'MWH']], ['シロ', ['W', 'WH']], ['シルバー', ['SV']],
-                  ['ステンレス', ['S', 'ST']], ['ブロンズ', ['BR']], ['グレー', ['G', 'GS', 'LG', 'MLG']], ['ブラウン', ['BR']]];
+    // [話した言い方, 品番の末尾の記号, 製品名に入っている色の名前]
+    var COLORS = [['ブラック', ['BK'], 'ブラック'], ['クロ', ['BK'], 'ブラック'], ['黒', ['BK'], 'ブラック'], ['ホワイト', ['W', 'WH', 'MWH'], 'ホワイト'],
+                  ['シロ', ['W', 'WH'], 'ホワイト'], ['白', ['W', 'WH'], 'ホワイト'], ['シルバー', ['SV'], 'シルバー'], ['ステンレス', ['S', 'ST'], 'ステンレス'],
+                  ['ダークブロンズ', ['DB'], 'ダークブロンズ'], ['ブロンズ', ['DB', 'BR'], 'ブロンズ'], ['グレー', ['G', 'GS', 'LG', 'MLG', 'SG', 'CG'], 'グレー'],
+                  ['ブラウン', ['BR'], 'ブラウン'], ['ガンメタ', ['GK'], 'ガンメタ'], ['レッド', ['RD'], 'レッド'], ['アカ', ['RD'], 'レッド']];
+    var COLOR_NAMES = ['ブラック', 'ホワイト', 'シルバー', 'ステンレス', 'ブロンズ', 'グレー', 'ブラウン', 'ガンメタ', 'レッド'];
     // 品番の頭から何文字が、話した言葉の中にそのまま入っているか（KSを省いた言い方も見る）
     function prefixLen(key, flat) {
         for (var n = key.length; n >= 7; n--) if (flat.indexOf(key.slice(0, n)) >= 0) return n;
         var s = key.replace(/^KS/, '');
         for (var m = s.length; m >= 5; m--) if (flat.indexOf(s.slice(0, m)) >= 0) return m + 2;
         return 0;
+    }
+    var OPTW = {};
+    function optWords(name) {
+        if (OPTW[name]) return OPTW[name];
+        var i = name.indexOf('｜');
+        var w = i < 0 ? [] : toHankaku(toKatakana(name.slice(i + 1))).toUpperCase().replace(/※/g, '')
+            .split(/[\s　×（）()、,・／/]+/).filter(function (x) { return x.length >= 2 && x !== 'タイプ'; });
+        OPTW[name] = w;
+        return w;
     }
     var BASEKEY = {};
     function baseKeys(row) {
@@ -132,13 +145,37 @@
             });
             if (nameHit) score += (score ? 10 : 20 + nameHit);
             if (score > 0 && row[2] && raw.indexOf(row[2]) >= 0) score += 5;     // 種類（ポスト・換気口）も言っていれば
-            if (score > 0) COLORS.forEach(function (c) {                        // 色を言っていれば、その色の末尾の品番を先に
+            if (score > 0) {
+                var nm = toKatakana(row[1] || '');
+                var said = {};
+                COLORS.forEach(function (c) { if (raw.indexOf(c[0]) >= 0) said[c[2]] = 1; });
+                var saidN = Object.keys(said).length, hitN = 0;
+                Object.keys(said).forEach(function (c) { if (nm.indexOf(c) >= 0) hitN++; });
+                if (saidN && hitN) {
+                    score += 10 * hitN;                                         // 言った色が製品名（色の中身）に入っている
+                    var other = COLOR_NAMES.some(function (c) { return !said[c] && nm.indexOf(c) >= 0 && !(c === 'ブロンズ' && said['ダークブロンズ']); });
+                    if (!other && hitN === saidN) score += 4;                    // 言っていない色が混ざっていない（親機ブラック×子機ブラック など）
+                }
+                // 選んだ中身（「｜」の後ろ：戸数・錠・色・左右・サイズなど）の言葉を、話していればその数だけ先に。
+                // 話していない中身が付いているものは少し後ろに（何も言わなければ、中身の少ない基本の品番が先）
+                optWords(row[1] || '').forEach(function (w) {
+                    if (raw.indexOf(w) >= 0) { score += 6 + Math.min(w.length, 6); return; }
+                    for (var n = w.length - 1; n >= 4; n--) {                      // 「静音大型ダイヤル錠」を「ダイヤル錠」と短く言った
+                        var tail = w.slice(-n);
+                        if (COLOR_NAMES.some(function (c) { return tail.indexOf(c) >= 0 || c.indexOf(tail) >= 0; })) break;  // 色は後ろだけでは合わせない
+                        if (raw.indexOf(tail) >= 0) { score += 5; return; }
+                    }
+                    score -= 1;
+                });
+                var ko = raw.match(/(\d+)\s*戸/);                                // 「2戸」と言えば「2戸用」に
+                if (ko && nm.indexOf(ko[1] + '戸用') >= 0 && raw.indexOf(ko[1] + '戸用') < 0) score += 8;
+            }
+            if (score > 0) COLORS.forEach(function (c) {                        // 色の記号を除いた品番をそのまま言っていれば、その色を一番上に
                 if (raw.indexOf(c[0]) < 0) return;
                 if (!c[1].some(function (s) { return new RegExp('-' + s + '$').test(row[0]); })) return;
                 var noColor = normModel(row[0].replace(/-[A-Z]+$/, ''));         // 色の記号を除いた品番を、そのまま言っていれば
                 var nc = noColor.replace(/^KS/, '');
                 if (flat.indexOf(noColor) >= 0 || (nc.length >= 3 && flat.indexOf(nc) >= 0)) score = Math.max(score, 125 + noColor.length);
-                else score += 10;
             });
             if (score > 0) {
                 if (!row[3]) score += 8;                     // 販売中のものを先に
@@ -160,6 +197,12 @@
     }
 
     function $(id) { return document.getElementById(id); }
+    // 候補ボタンの2行目：選んだ中身（戸数・錠・色など。「｜」の後ろ）があればそれを、無ければ製品名を出す
+    function shortName(n) {
+        var i = n.indexOf('｜');
+        var t = i >= 0 ? n.slice(i + 1).replace(/[ 　]+/g, '・') : n;
+        return t.length > 18 ? t.slice(0, 18) + '…' : t;
+    }
 
     function setStatus(t) { $('vqStatus').textContent = t; }
 
@@ -189,7 +232,7 @@
             b.className = 'vq-cand';
             b.innerHTML = '<span class="vq-cand-model"></span><span class="vq-cand-cat"></span>';
             b.querySelector('.vq-cand-model').textContent = c.model;
-            b.querySelector('.vq-cand-cat').textContent = (c.haiban ? '廃番 ' : '') + (c.name.length > 18 ? c.name.slice(0, 18) + '…' : c.name);
+            b.querySelector('.vq-cand-cat').textContent = (c.haiban ? '廃番 ' : '') + shortName(c.name);
             if (c.haiban) b.classList.add('vq-haiban');
             b.onclick = function () { addPicked(c.model, qty, c.haiban); };
             box.appendChild(b);
@@ -264,6 +307,10 @@
         });
     }
 
+    // 音声の聞き違いを、文字の欄に出す前に直す（ナスタの製品名でよく起きるもの）
+    var HEARD = [[/(インター[ホフ]ォ?ン)\s*(通|ツー|つー|2)/g, 'インターホン2'], [/[ラダバマ]スタ(?=\s*(インター|ボックス|BOX|ポスト|宅配|の))/g, 'ナスタ'],
+                 [/茄子(?:田|た)/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
+    function fixHeard(t) { HEARD.forEach(function (h) { t = t.replace(h[0], h[1]); }); return t; }
     var gotText = false;
     var KB_MSG = 'キーボードの🎤（右下）を押して話してください。話し終わったら、キーボードの外を押します。';
     function startListen() {
@@ -288,7 +335,7 @@
             onText: function (t) {
                 if (my !== sess) return;
                 gotText = true;
-                $('vqText').value = (base ? base + ' ' : '') + t;
+                $('vqText').value = (base ? base + ' ' : '') + fixHeard(t);
                 renderCandidates();
             },
             onError: function (code) {
