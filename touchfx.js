@@ -21,7 +21,8 @@
         '@keyframes nnTfxRing{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.6)}}' +
         '@keyframes nnTfxOut{0%{opacity:1}100%{opacity:0}}' +
         '.nn-slide-on{outline:3px solid #5aaaff !important;outline-offset:-3px !important;filter:brightness(1.18) !important;}' +
-        'button,a,[onclick]{-webkit-tap-highlight-color:transparent;}';
+        'button,a,[onclick]{-webkit-tap-highlight-color:transparent;}' +
+        'html,body{touch-action:pan-x pan-y;}';   // 1本指の送りだけ（つまむ拡大・縮小はしない）
     (document.head || document.documentElement).appendChild(st);
 
     /* ---- 光 ---- */
@@ -112,21 +113,14 @@
     }, { passive: false, capture: true });
     addEventListener('touchcancel', function () { off(); S = null; }, { passive: true, capture: true });
 
-    /* ---- つまんでも小さくしない（広げて拡大はできる） ----
-       iPhone は、指を内側へつまむと、指を離すまでのあいだページ全体を100%より小さく見せる。
-       いまの倍率が100%以下のときに、指の間が狭まる動きだけを止める。 */
-    function zoom() { return (window.visualViewport && visualViewport.scale) || 1; }
-    var pinchD = 0;
-    function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
-    addEventListener('touchstart', function (e) { pinchD = (e.touches && e.touches.length === 2) ? dist(e.touches) : 0; }, { passive: true, capture: true });
+    /* ---- つまむ操作を止める（拡大も縮小もしない。アプリと同じ動き） ----
+       iPhone は指をつまむと、指を離すまでページ全体を小さく見せる。本人の希望で、つまむ動き自体を受け付けない。
+       ①2本指の指の動き（touchmove）を止める ②Safari の「つまむ動き」の知らせ（gesture）を止める
+       ③画面の指定（CSS の touch-action）で、1本指の送りだけを許す。どれか1つが効かない機種でも止まるよう3つ重ねる */
     addEventListener('touchmove', function (e) {
-        if (!e.touches || e.touches.length !== 2) return;
-        var d = dist(e.touches);
-        if (pinchD && d < pinchD - 0.5 && zoom() <= 1.01 && e.cancelable) e.preventDefault();   // 100%で、さらに縮めようとしている
-        pinchD = d;
+        if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
     }, { passive: false, capture: true });
-    // Safari の「つまむ動き」の知らせ（scale が1より小さい＝縮める向き）
-    function gest(e) { if (e.scale < 1 && zoom() <= 1.01) e.preventDefault(); }
-    addEventListener('gesturestart', function (e) { /* 始まりは止めない（広げる拡大を残すため） */ }, { passive: true });
-    addEventListener('gesturechange', gest, { passive: false });
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) {
+        addEventListener(n, function (e) { if (e.cancelable !== false) e.preventDefault(); }, { passive: false, capture: true });
+    });
 })();
