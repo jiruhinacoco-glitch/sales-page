@@ -141,6 +141,18 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 .vq-cand-model { font-size: 13px; font-weight: bold; color: #2d4d7a; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vq-cand-cat { font-size: 9px; color: #666; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vq-cand.vq-haiban { background: #f2f2f2; border-color: #aaa; }
+/* 画面の高さが低いスマホ（iPhone SE など）：見積画面を下へ動かさずに見られるよう、すき間を詰める */
+@media (max-height: 720px) {
+  #voiceDialog > div { padding: 8px 10px !important; }
+  #vqStatus { margin-bottom: 4px !important; }
+  #vqMicWrap { margin-bottom: 5px !important; }
+  #voiceDialog .vq-mic { padding: 8px 0; }
+  #voiceDialog .vq-text { padding: 4px 8px; }
+  #voiceDialog .vq-cand { padding: 1px 6px; }
+  #voiceDialog .vq-fields input { padding: 3px 7px; }
+  #vqSend, #vqSend + button { padding: 10px 0 !important; }
+  #voiceDialog .vq-btns { margin-top: 8px !important; }
+}
 .vq-cand.vq-haiban .vq-cand-model { color: #777; }
 .vq-row { display: flex; align-items: center; gap: 4px; padding: 4px 0; border-bottom: 1px solid #eee; }
 .vq-row-model { flex: 1; font-size: 13px; font-weight: bold; text-align: left; word-break: break-all; }
@@ -369,7 +381,7 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
             <label>物件名<input id="vqBukken" type="text" placeholder="例：〇〇マンション" oninput="vqManual(this)"></label>
             <label>希望納期<input id="vqNouki" type="text" placeholder="例：来月末" oninput="vqManual(this)"></label>
         </div>
-        <div style="display:flex; gap:12px; justify-content:center; margin-top:14px;">
+        <div style="display:flex; gap:12px; justify-content:center; margin-top:14px;" class="vq-btns">
             <button id="vqSend" onclick="sendVoiceQuote()" style="flex:1; background:linear-gradient(135deg, #4a6a9a, #2d4d7a); color:#fff; border:none; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer; box-shadow:0 3px 8px rgba(45,77,122,0.4);">依頼</button>
             <button onclick="closeVoiceDialog()" style="flex:1; background:#fff; color:#333; border:2px solid #999; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer;">戻る</button>
         </div>
@@ -638,12 +650,12 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="mail.js"></script>
-<script src="whisper.js?v=20261215q"></script>
-<script src="speech.js?v=20261215q"></script>
-<script src="hinban.js?v=20261215q"></script>
-<script src="kouzoku.js?v=20261215q"></script>
-<script src="voice.js?v=20261215q"></script>
-<script src="extra.js?v=20261215q"></script>
+<script src="whisper.js?v=20261215r"></script>
+<script src="speech.js?v=20261215r"></script>
+<script src="hinban.js?v=20261215r"></script>
+<script src="kouzoku.js?v=20261215r"></script>
+<script src="voice.js?v=20261215r"></script>
+<script src="extra.js?v=20261215r"></script>
 <script>
 function showCallDialog() {
     document.getElementById('callDialog').style.display = 'flex';
