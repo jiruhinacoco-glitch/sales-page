@@ -111,4 +111,22 @@
         if (p) { try { p.click(); } catch (x) {} }
     }, { passive: false, capture: true });
     addEventListener('touchcancel', function () { off(); S = null; }, { passive: true, capture: true });
+
+    /* ---- つまんでも小さくしない（広げて拡大はできる） ----
+       iPhone は、指を内側へつまむと、指を離すまでのあいだページ全体を100%より小さく見せる。
+       いまの倍率が100%以下のときに、指の間が狭まる動きだけを止める。 */
+    function zoom() { return (window.visualViewport && visualViewport.scale) || 1; }
+    var pinchD = 0;
+    function dist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    addEventListener('touchstart', function (e) { pinchD = (e.touches && e.touches.length === 2) ? dist(e.touches) : 0; }, { passive: true, capture: true });
+    addEventListener('touchmove', function (e) {
+        if (!e.touches || e.touches.length !== 2) return;
+        var d = dist(e.touches);
+        if (pinchD && d < pinchD - 0.5 && zoom() <= 1.01 && e.cancelable) e.preventDefault();   // 100%で、さらに縮めようとしている
+        pinchD = d;
+    }, { passive: false, capture: true });
+    // Safari の「つまむ動き」の知らせ（scale が1より小さい＝縮める向き）
+    function gest(e) { if (e.scale < 1 && zoom() <= 1.01) e.preventDefault(); }
+    addEventListener('gesturestart', function (e) { /* 始まりは止めない（広げる拡大を残すため） */ }, { passive: true });
+    addEventListener('gesturechange', gest, { passive: false });
 })();
