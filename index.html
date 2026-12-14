@@ -64,30 +64,89 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 
 /* ③白枠あり ④余白を詰める ⑤アイコン左・テキスト右の横並び */
 .request-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* 依頼ボタン：形・土台の色をそろえ、用途の色はアイコンの丸で分ける */
 .req-btn {
-    border: 2px solid #fff; /* ③白枠 */
+    border: 1px solid rgba(255,255,255,0.55); /* ③白枠 */
     border-radius: 10px;
-    padding: 12px 10px; /* ④余白を詰める */
-    font-size: 14px;
-    font-weight: bold;
+    padding: 8px 10px; /* ④余白を詰める */
+    min-height: 58px;
     color: #fff;
     cursor: pointer;
     display: flex;
     flex-direction: row; /* ⑤横並び */
     align-items: center;
     justify-content: flex-start;
-    gap: 8px;
+    gap: 9px;
     text-align: left;
-    line-height: 1.3;
+    line-height: 1.25;
+    font-family: inherit;
+    background: linear-gradient(180deg, #3c4552 0%, #262c35 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 4px rgba(0,0,0,0.5);
 }
+.req-btn:active { background: linear-gradient(180deg, #2c333d 0%, #1d2229 100%); }
 .req-btn-content { display: flex; flex-direction: column; }
-.btn-icon { font-size: 20px; flex-shrink: 0; }
-.btn-sub { font-size: 9px; font-weight: normal; opacity: 0.9; }
-.btn-main { font-size: 14px; font-weight: bold; }
-.btn-navy { background-color: #3b4b66; }
-.btn-green { background-color: #3a7a4a; }
-.btn-orange { background-color: #c4693a; }
-.btn-darkgreen { background-color: #2b6b3a; }
+.btn-icon {
+    width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; line-height: 1;
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.22), 0 0 0 2px rgba(255,255,255,0.85);
+}
+.btn-sub { font-size: 9px; font-weight: normal; color: #c9ced6; }
+.btn-main { font-size: 14px; font-weight: bold; letter-spacing: 0.02em; }
+.ic-blue   { background: #3d6fb8; }  /* 見積依頼 */
+.ic-red    { background: #d4553b; }  /* 音声で見積依頼 */
+.ic-green  { background: #3c9256; }  /* 在庫確認 */
+.ic-purple { background: #7b5bb5; }  /* 提案資料依頼 */
+.ic-teal   { background: #2a95a3; }  /* 調査依頼 */
+.req-btn-voice { border-color: #e88a72; }
+.ic-olive  { background: #7d9a2c; }  /* 後継品を調べる */
+.ic-rose   { background: #b44a68; }  /* 修理・不具合相談 */
+.req-btn-wide { grid-column: 1 / -1; justify-content: center; }
+.a2hs-btn { display: block; width: 100%; margin-top: 8px; background: transparent; color: #d6dbe2; border: 1px dashed rgba(255,255,255,0.5); border-radius: 8px; padding: 7px 0; font-size: 12px; font-family: inherit; cursor: pointer; }
+.vq-fields { display: flex; gap: 6px; margin-top: 6px; }
+.vq-fields label { flex: 1; font-size: 11px; font-weight: bold; text-align: left; display: flex; flex-direction: column; }
+.vq-fields input, .dlg-input { width: 100%; border: 1px solid #bbb; border-radius: 6px; padding: 5px 7px; font-size: 14px; font-family: inherit; font-weight: normal; }
+/* 後継品・修理相談・ホーム画面に追加のダイアログ */
+.dlg-box { background: #fff; border-radius: 12px; padding: 18px 16px; width: 90%; max-width: 360px; max-height: 90%; overflow-y: auto; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+.dlg-title { font-size: 15px; font-weight: bold; margin-bottom: 4px; }
+.dlg-note { font-size: 12px; color: #555; margin-bottom: 8px; }
+.dlg-label { font-size: 11px; font-weight: bold; text-align: left; margin: 8px 0 3px; }
+.dlg-btns { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+.dlg-ok { flex: 1; background: linear-gradient(135deg, #4a6a9a, #2d4d7a); color: #fff; border: none; border-radius: 8px; padding: 14px 0; font-size: 17px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 8px rgba(45,77,122,0.4); font-family: inherit; }
+.dlg-back { flex: 1; background: #fff; color: #333; border: 2px solid #999; border-radius: 8px; padding: 14px 0; font-size: 17px; font-weight: bold; cursor: pointer; font-family: inherit; }
+.kz-search { display: flex; gap: 6px; }
+.kz-mic { flex-shrink: 0; width: 42px; border: none; border-radius: 6px; background: #2b6b3a; color: #fff; font-size: 18px; cursor: pointer; }
+.kz-mic.vq-on { background: #c03a3a; }
+.kz-list { margin-top: 8px; text-align: left; }
+.kz-item { border: 1px solid #ddd; border-radius: 8px; padding: 7px 8px; margin-bottom: 6px; }
+.kz-name { font-size: 10px; color: #666; }
+.kz-old { font-size: 13px; font-weight: bold; color: #777; }
+.kz-old small { font-weight: normal; font-size: 10px; }
+.kz-new { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+.kz-new a { flex: 1; font-size: 14px; font-weight: bold; color: #2d4d7a; word-break: break-all; }
+.kz-quote { flex-shrink: 0; background: #3d6fb8; color: #fff; border: none; border-radius: 6px; padding: 5px 8px; font-size: 12px; font-weight: bold; cursor: pointer; font-family: inherit; }
+.rp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rp-chip { background: #fff; border: 1px solid #999; border-radius: 16px; padding: 5px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
+.rp-chip.on { background: #b44a68; border-color: #b44a68; color: #fff; font-weight: bold; }
+.a2hs-steps { text-align: left; font-size: 13px; line-height: 1.7; }
+.a2hs-steps h4 { font-size: 13px; margin: 8px 0 2px; }
+.a2hs-steps ol { padding-left: 20px; }
+
+/* 音声で見積依頼 */
+.vq-mic { width: 100%; background: linear-gradient(135deg, #3f8a52, #2b6b3a); color: #fff; border: none; border-radius: 8px; padding: 12px 0; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 8px rgba(43,107,58,0.4); }
+.vq-mic.vq-on { background: linear-gradient(135deg, #e05555, #c03a3a); box-shadow: 0 3px 8px rgba(180,50,50,0.4); }
+.vq-text { width: 100%; border: 1px solid #bbb; border-radius: 6px; padding: 6px 8px; font-size: 14px; font-family: inherit; resize: none; }
+.vq-cands { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.vq-cand { background: #eef3fa; border: 1px solid #4a6a9a; border-radius: 6px; padding: 4px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.vq-cand-model { font-size: 13px; font-weight: bold; color: #2d4d7a; }
+.vq-cand-cat { font-size: 9px; color: #666; }
+.vq-cand.vq-haiban { background: #f2f2f2; border-color: #aaa; }
+.vq-cand.vq-haiban .vq-cand-model { color: #777; }
+.vq-row { display: flex; align-items: center; gap: 4px; padding: 4px 0; border-bottom: 1px solid #eee; }
+.vq-row-model { flex: 1; font-size: 13px; font-weight: bold; text-align: left; word-break: break-all; }
+.vq-qty { width: 48px; font-size: 14px; padding: 3px 4px; border: 1px solid #bbb; border-radius: 4px; text-align: right; }
+.vq-unit { font-size: 12px; }
+.vq-del { background: #fff; border: 1px solid #999; border-radius: 4px; width: 26px; height: 26px; font-size: 14px; cursor: pointer; }
 
 /* 担当者情報 */
 .contact-section { background-color: #f0f0f0; padding: 15px; display: flex; align-items: flex-start; gap: 12px; }
@@ -146,47 +205,58 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
             <div class="request-title">営業担当へ個別依頼</div>
         </div>
         <div class="request-grid">
-            <!-- ⑤見本通りの配置：アイコン左・テキスト右 -->
-            <button class="req-btn btn-navy" onclick="sendMail('見積依頼')">
-                <span class="btn-icon">📄</span>
+            <!-- 並び：上段＝見積の2つ／中段＝在庫・後継品／下段＝資料（提案資料・調査）／最後＝修理相談 -->
+            <button class="req-btn" onclick="sendMail('見積依頼')">
+                <span class="btn-icon ic-blue">📄</span>
                 <div class="req-btn-content">
+                    <span class="btn-sub">メールで</span>
                     <span class="btn-main">見積依頼</span>
                 </div>
             </button>
-            <button class="req-btn btn-green" onclick="showCallDialog()">
-                <span class="btn-icon">✅</span>
+            <button class="req-btn req-btn-voice" onclick="showVoiceDialog()">
+                <span class="btn-icon ic-red">🎤</span>
                 <div class="req-btn-content">
+                    <span class="btn-sub">音声で</span>
+                    <span class="btn-main">見積依頼</span>
+                </div>
+            </button>
+            <button class="req-btn" onclick="showCallDialog()">
+                <span class="btn-icon ic-green">📦</span>
+                <div class="req-btn-content">
+                    <span class="btn-sub">札幌支店へ電話</span>
                     <span class="btn-main">在庫確認</span>
                 </div>
             </button>
-            <button class="req-btn btn-navy" onclick="showBADialog()">
-                <span class="btn-icon">📋</span>
+            <button class="req-btn" onclick="showKouzokuDialog()">
+                <span class="btn-icon ic-olive">🔄</span>
+                <div class="req-btn-content">
+                    <span class="btn-sub">廃番の品番から</span>
+                    <span class="btn-main">後継品を調べる</span>
+                </div>
+            </button>
+            <button class="req-btn" onclick="showBADialog()">
+                <span class="btn-icon ic-purple">📋</span>
                 <div class="req-btn-content">
                     <span class="btn-sub">Before/After</span>
                     <span class="btn-main">提案資料依頼</span>
                 </div>
             </button>
-            <button class="req-btn btn-navy" onclick="showSurveyDialog()">
-                <span class="btn-icon">🔍</span>
+            <button class="req-btn" onclick="showSurveyDialog()">
+                <span class="btn-icon ic-teal">🔍</span>
                 <div class="req-btn-content">
                     <span class="btn-sub">宅配BOX・POST</span>
                     <span class="btn-main">調査依頼</span>
                 </div>
             </button>
-            <button class="req-btn btn-orange" onclick="sendMail('打合せ依頼')">
-                <span class="btn-icon">📅</span>
+            <button class="req-btn req-btn-wide" onclick="showRepairDialog()">
+                <span class="btn-icon ic-rose">🔧</span>
                 <div class="req-btn-content">
-                    <span class="btn-main">打合せ依頼</span>
-                </div>
-            </button>
-            <button class="req-btn btn-darkgreen" onclick="sendMail('その他資料依頼')">
-                <span class="btn-icon">📁</span>
-                <div class="req-btn-content">
-                    <span class="btn-sub">その他 資料</span>
-                    <span class="btn-main">カタログ依頼</span>
+                    <span class="btn-sub">納めた後の</span>
+                    <span class="btn-main">修理・不具合相談</span>
                 </div>
             </button>
         </div>
+        <button id="a2hsBtn" class="a2hs-btn" type="button" onclick="showA2hsDialog()">📲 このページをホーム画面に追加する</button>
     </div>
 
     <!-- 担当者情報 ⑥改行しない ⑦メールアドレス追加 -->
@@ -277,6 +347,97 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
             <button onclick="sendMailAndClose('調査依頼', 'surveyDialog')" style="flex:1; background:linear-gradient(135deg, #4a6a9a, #2d4d7a); color:#fff; border:none; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer; box-shadow:0 3px 8px rgba(45,77,122,0.4);">依頼</button>
             <button onclick="closeDialog('surveyDialog')" style="flex:1; background:#fff; color:#333; border:2px solid #999; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer;">戻る</button>
         </div>
+    </div>
+</div>
+
+<!-- 音声で見積依頼ダイアログ -->
+<div id="voiceDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+    <div style="background:#fff; border-radius:12px; padding:18px 16px; width:90%; max-width:360px; max-height:90%; overflow-y:auto; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
+        <div style="font-size:15px; font-weight:bold; margin-bottom:4px;">【音声で見積依頼】</div>
+        <div id="vqStatus" style="font-size:12px; color:#555; margin-bottom:8px;"></div>
+        <div id="vqMicWrap" style="margin-bottom:8px;">
+            <button id="vqMic" class="vq-mic" type="button" onclick="vqMic()">🎤 <span id="vqMicLabel">押して話す</span></button>
+        </div>
+        <textarea id="vqText" class="vq-text" rows="2" placeholder="話した内容がここに出ます（手で直せます）" oninput="vqTyped()"></textarea>
+        <div style="font-size:11px; font-weight:bold; text-align:left; margin-top:6px;">品番の候補（押すと追加）</div>
+        <div id="vqCands" class="vq-cands"></div>
+        <div class="vq-fields">
+            <label>物件名<input id="vqBukken" type="text" placeholder="例：〇〇マンション" oninput="vqManual(this)"></label>
+            <label>希望納期<input id="vqNouki" type="text" placeholder="例：来月末" oninput="vqManual(this)"></label>
+        </div>
+        <div id="vqPickedWrap" style="display:none; margin-top:10px; text-align:left;">
+            <div style="font-size:11px; font-weight:bold;">見積をお願いする品番</div>
+            <div id="vqPicked"></div>
+        </div>
+        <div style="display:flex; gap:12px; justify-content:center; margin-top:14px;">
+            <button id="vqSend" onclick="sendVoiceQuote()" style="flex:1; background:linear-gradient(135deg, #4a6a9a, #2d4d7a); color:#fff; border:none; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer; box-shadow:0 3px 8px rgba(45,77,122,0.4);">依頼</button>
+            <button onclick="closeVoiceDialog()" style="flex:1; background:#fff; color:#333; border:2px solid #999; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer;">戻る</button>
+        </div>
+    </div>
+</div>
+
+<!-- 後継品を調べるダイアログ -->
+<div id="kouzokuDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+    <div class="dlg-box">
+        <div class="dlg-title">【後継品を調べる】</div>
+        <div class="dlg-note">宅配ボックスの廃番品番から、後継品を探せます。</div>
+        <div class="kz-search">
+            <input id="kzInput" class="dlg-input" type="text" placeholder="例：KS-TLH-A ／ プチ宅" oninput="kzSearch()">
+            <button id="kzMic" class="kz-mic" type="button" onclick="kzMic()">🎤</button>
+        </div>
+        <div id="kzList" class="kz-list"></div>
+        <div class="dlg-btns"><button class="dlg-back" onclick="closeExtraDialog('kouzokuDialog')">戻る</button></div>
+    </div>
+</div>
+
+<!-- 修理・不具合相談ダイアログ -->
+<div id="repairDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+    <div class="dlg-box">
+        <div class="dlg-title">【修理・不具合のご相談】</div>
+        <div class="dlg-note">写真があれば、開いたメールに添付してください。</div>
+        <div class="dlg-label">症状（当てはまるものを押す）</div>
+        <div class="rp-chips">
+            <button type="button" class="rp-chip" onclick="rpToggle(this)">扉が開かない</button>
+            <button type="button" class="rp-chip" onclick="rpToggle(this)">扉が閉まらない</button>
+            <button type="button" class="rp-chip" onclick="rpToggle(this)">鍵・ダイヤルが回らない</button>
+            <button type="button" class="rp-chip" onclick="rpToggle(this)">暗証番号がわからない</button>
+            <button type="button" class="rp-chip" onclick="rpToggle(this)">部品の破損・変形</button>
+            <button type="button" class="rp-chip" onclick="rpToggle(this)">錠前を交換したい</button>
+            <button type="button" class="rp-chip" onclick="rpToggle(this)">その他</button>
+        </div>
+        <div class="dlg-label">物件名</div>
+        <input id="rpBukken" class="dlg-input" type="text" placeholder="例：〇〇マンション">
+        <div class="dlg-label">製品／品番（わかれば）</div>
+        <input id="rpModel" class="dlg-input" type="text" placeholder="例：KS-TLP360 ／ 集合ポスト">
+        <div class="dlg-label">くわしい状況</div>
+        <div class="kz-search">
+            <textarea id="rpMemo" class="vq-text" rows="2" placeholder="いつから・何台など"></textarea>
+            <button id="rpMic" class="kz-mic" type="button" onclick="rpMic()">🎤</button>
+        </div>
+        <div class="dlg-btns">
+            <button class="dlg-ok" onclick="sendRepair()">相談する</button>
+            <button class="dlg-back" onclick="closeExtraDialog('repairDialog')">戻る</button>
+        </div>
+    </div>
+</div>
+
+<!-- ホーム画面に追加ダイアログ -->
+<div id="a2hsDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+    <div class="dlg-box">
+        <div class="dlg-title">【ホーム画面に追加】</div>
+        <div class="dlg-note">追加すると、アプリのように1回で開けます。</div>
+        <div class="a2hs-steps">
+            <div id="a2hsIos">
+                <h4>iPhone（Safari）</h4>
+                <ol><li>画面下の <b>共有ボタン（□に↑）</b> を押す</li><li><b>「ホーム画面に追加」</b> を押す</li><li>右上の <b>「追加」</b> を押す</li></ol>
+            </div>
+            <div id="a2hsAndroid">
+                <h4>Android（Chrome）</h4>
+                <ol><li>右上の <b>︙（点3つ）</b> を押す</li><li><b>「ホーム画面に追加」</b> を押す</li><li><b>「追加」</b> を押す</li></ol>
+            </div>
+            <div style="text-align:right; margin-top:4px;"><a href="javascript:void(0)" onclick="a2hsShowAll()" style="font-size:11px; color:#2d4d7a;">ほかの機種の手順も見る</a></div>
+        </div>
+        <div class="dlg-btns"><button class="dlg-back" onclick="closeExtraDialog('a2hsDialog')">閉じる</button></div>
     </div>
 </div>
 
@@ -477,6 +638,10 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="mail.js"></script>
+<script src="hinban.js"></script>
+<script src="kouzoku.js"></script>
+<script src="voice.js"></script>
+<script src="extra.js"></script>
 <script>
 function showCallDialog() {
     document.getElementById('callDialog').style.display = 'flex';
@@ -497,9 +662,9 @@ function sendMailAndClose(type, dialogId) {
     closeDialog(dialogId);
     sendMail(type);
 }
-['callDialog','baDialog','surveyDialog'].forEach(function(id) {
+['callDialog','baDialog','surveyDialog','voiceDialog'].forEach(function(id) {
     document.getElementById(id).addEventListener('click', function(e) {
-        if (e.target === this) closeDialog(id);
+        if (e.target === this) { if (id === 'voiceDialog') closeVoiceDialog(); else closeDialog(id); }
     });
 });
 </script>
