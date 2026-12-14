@@ -62,8 +62,17 @@
         } catch (e) { g(); }
         setTimeout(g, 3000);                      // 声の終わりの合図が来なくても、3秒で始める
     }
-    // iPhone は録音して端末の中で文字にする（whisper.js）。Safari の聞き取りの不具合を通らない
-    var useW = ios && window.NNWhisper && NNWhisper.ok;
+    // iPhone：ふだんは Safari の聞き取り（品番の英字・数字に強い）。Safari が聞こえなくなったら（不具合 WebKit 321436）、
+    // そこから先は録音して端末の中で文字にする方式（whisper.js）に切り替える
+    var wOk = ios && window.NNWhisper && NNWhisper.ok;
+    var useW = false;
+    function goDeaf(o) {                          // Safari が聞こえなくなった：録音方式へ切り替える
+        if (!wOk || owner !== o) return;
+        useW = true;
+        NNWhisper.prepare().catch(function () {});
+        if (o.onError) o.onError('ios-deaf');
+        R = null; finish();
+    }
     function beginW(o) {
         owner = o; busy = true;
         NNWhisper.record({
@@ -86,6 +95,9 @@
             wd = setTimeout(function () { if (owner === o) { R = null; finish(); } }, 25000);
             cue(function () {
                 if (owner !== o) { busy = false; return; }
+                // 始めてから8秒、何も文字が来なければ「聞こえなくなった」とみなす
+                clearTimeout(nr);
+                nr = setTimeout(function () { goDeaf(o); }, 8000);
                 try { R.start(); }
                 catch (e) { busy = false; owner = null; if (o.onError) o.onError('start-failed'); if (o.onEnd) o.onEnd(); }
             });
@@ -152,8 +164,8 @@
     }
 
     window.NNSpeech = {
-        ok: !!Rec || !!useW,
-        usesWhisper: !!useW,
+        ok: !!Rec || !!wOk,
+        get usesWhisper() { return useW; },
         prepare: function () { if (useW) NNWhisper.prepare().catch(function () {}); },
         isIos: ios,
         // キーボードの音声入力を使うべきか（音声の仕組みが無い／iPhoneで1回使った）

@@ -39,7 +39,7 @@
         if (rec) stop();
         var ctx = new (window.AudioContext || window.webkitAudioContext)();   // 押した瞬間に作る（iPhone の決まり）
         if (ctx.resume) ctx.resume();
-        var r = { o: o, ctx: ctx, chunks: [], stream: null, node: null, src: null, done: false, spoke: false, quiet: 0, t0: Date.now() };
+        var r = { o: o, ctx: ctx, chunks: [], stream: null, node: null, src: null, done: false, spoke: false, quiet: 0, t0: Date.now(), fl: 1 };
         rec = r;
         prepare().catch(function () {});              // 録っている間に部品の読み込みも進める
         navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }).then(function (st) {
@@ -55,8 +55,11 @@
                 for (var i = 0; i < d.length; i++) s += d[i] * d[i];
                 var rms = Math.sqrt(s / d.length);
                 var sec = d.length / ctx.sampleRate;
-                if (rms > 0.02) { r.spoke = true; r.quiet = 0; } else if (r.spoke) r.quiet += sec;
-                if ((r.spoke && r.quiet > 1.2) || Date.now() - r.t0 > 12000) stop();
+                // 周りの音の大きさ（いちばん静かなとき）を覚えて、それより十分大きい音を「話している」とみなす
+                r.fl = Math.min(rms, r.fl * 1.01 + 0.0001);
+                var thr = Math.max(0.015, r.fl * 3);
+                if (rms > thr) { r.spoke = true; r.quiet = 0; } else if (r.spoke) r.quiet += sec;
+                if ((r.spoke && r.quiet > 1.0) || Date.now() - r.t0 > 10000) stop();
                 else if (!r.spoke && Date.now() - r.t0 > 6000) stop();
             };
             r.src.connect(r.node);
