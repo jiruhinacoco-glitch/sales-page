@@ -18,8 +18,9 @@
     }
     // 🎤（後継品・修理相談）：聞き取りは speech.js の NNSpeech（1つの係を使い回す）
     var curBtn = null;
-    function listenOnce(btn, onText) {
-        if (!window.NNSpeech || !NNSpeech.ok) return;
+    function listenOnce(btn, onText, input) {
+        if (!window.NNSpeech) return;
+        if (NNSpeech.useKeyboard()) { NNSpeech.focusForDictation(input); return; }   // iPhoneの2回目から：キーボードの音声入力
         if (curBtn === btn) { btn.classList.remove('vq-on'); curBtn = null; NNSpeech.stop(); return; }  // 聞いている最中に押したら止める
         if (curBtn) curBtn.classList.remove('vq-on');
         curBtn = btn;
@@ -72,7 +73,7 @@
     };
     window.kzSearch = function () { searchKouzoku($('kzInput').value); };
     window.kzMic = function () {
-        listenOnce($('kzMic'), function (t) { $('kzInput').value = kanaToLetters(t).replace(/\s+/g, ''); kzSearch(); });
+        listenOnce($('kzMic'), function (t) { $('kzInput').value = kanaToLetters(t).replace(/\s+/g, ''); kzSearch(); }, $('kzInput'));
     };
 
     // ---------- 修理・不具合相談 ----------
@@ -84,7 +85,7 @@
     };
     window.rpToggle = function (el) { el.classList.toggle('on'); };
     window.rpMic = function () {
-        listenOnce($('rpMic'), function (t) { var m = $('rpMemo'); m.value = (m.value ? m.value + ' ' : '') + t; });
+        listenOnce($('rpMic'), function (t) { var m = $('rpMemo'); m.value = (m.value ? m.value + ' ' : '') + t; }, $('rpMemo'));
     };
     window.sendRepair = function () {
         var sy = [].map.call(document.querySelectorAll('.rp-chip.on'), function (c) { return c.textContent; });

@@ -78,7 +78,7 @@
         var raw = toHankaku(toKatakana(text)).toUpperCase();
         // 言い方のちがい（カタカナのブランド名、送りがな など）をそろえる
         [['ナスタボックス', '宅配ボックス'], ['ライト', 'LIGHT'], ['スタンダード', 'STANDARD'], ['プラス', 'PLUS'],
-         ['ディーオール', 'D-ALL'], ['物干シ', '物干'], ['モノホシ', '物干'], ['インターフォン', 'インターホン']].forEach(function (p) { raw = raw.split(p[0]).join(p[1]); });
+         ['ディーオール', 'D-ALL'], ['インターホン通', 'インターホン INTERPHONE'], ['インターホンツー', 'インターホン INTERPHONE'], ['インターホン2', 'インターホン INTERPHONE'], ['ナスタ', 'NASTA '], ['物干シ', '物干'], ['モノホシ', '物干'], ['インターフォン', 'インターホン']].forEach(function (p) { raw = raw.split(p[0]).join(p[1]); });
         if (raw.indexOf('物干') >= 0) raw += ' 物干';
         var out = [];
         HINBAN_LIST.forEach(function (row, idx) {
@@ -194,7 +194,8 @@
     function setMicUi(on, msg) {
         listening = on;
         $('vqMic').classList.toggle('vq-on', on);
-        $('vqMicLabel').textContent = on ? '聞いています（押すと止まる）' : '押して話す';
+        $('vqMicLabel').textContent = on ? '聞いています（押すと止まる）'
+            : (window.NNSpeech && NNSpeech.useKeyboard() ? '押して話す（キーボードの🎤）' : '押して話す');
         if (msg) setStatus(msg);
         else if (on) setStatus('聞いています…');
         else if ($('vqStatus').textContent === '聞いています…') setStatus('候補から品番を選んでください');
@@ -206,9 +207,17 @@
         if (window.NNSpeech) NNSpeech.stop();
     }
 
+    var KB_MSG = 'キーボードの🎤（右下）を押して話してください。話し終わったら、キーボードの外を押します。';
     function startListen() {
-        if (!window.NNSpeech || !NNSpeech.ok) return;
+        if (!window.NNSpeech) return;
         if (listening) { setMicUi(false); NNSpeech.stop(); return; }   // 聞いている最中に押したら止める
+        if (NNSpeech.useKeyboard()) {                                    // iPhoneの2回目から：キーボードの音声入力
+            var tx = $('vqText');
+            if (tx.value.trim()) tx.value = tx.value.trim() + ' ';
+            NNSpeech.focusForDictation(tx);
+            setStatus(KB_MSG);
+            return;
+        }
         var my = ++sess;
         var base = $('vqText').value.trim();
         var errMsg = '';
@@ -225,6 +234,7 @@
                     ? 'マイクが使えません。設定でマイクと音声入力を許可してください。'
                     : code === 'no-speech' ? '声が聞こえませんでした。もう一度押して話してください。'
                     : code === 'aborted' ? ''
+                    : code === 'ios-no-result' ? 'うまく聞き取れませんでした。もう一度🎤を押すと、キーボードの音声入力で話せます。'
                     : '聞き取れませんでした（' + code + '）。もう一度押して話してください。';
             },
             onEnd: function () {
@@ -243,6 +253,7 @@
         $('vqCands').innerHTML = '';
         renderPicked();
         stopMic();
+        if (window.NNSpeech) $('vqMicLabel').textContent = NNSpeech.useKeyboard() ? '押して話す（キーボードの🎤）' : '押して話す';
         if (Rec) {
             $('vqMicWrap').style.display = 'block';
             setStatus('例：「ポストの KS-MB301S を 3台」');

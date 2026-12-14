@@ -8,6 +8,12 @@
     var owner = null;      // いま結果を受け取る人 { onText(text, isFinal), onError(code), onEnd() }
     var pending = null;    // 前の聞き取りが終わるのを待っている人
     var wd = null;         // 終わらないときの見張り
+    var nr = null;         // iPhone：文字が来ないときの見張り
+    // iPhone・iPad の Safari は、同じページで2回目の聞き取りが文字にならない（Safari 側の不具合）。
+    // そのため iPhone は、1回使ったら（または文字が来なければ）キーボードの音声入力に切り替える。
+    var ua = navigator.userAgent;
+    var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var iosUsed = false;
 
     function make() {
         R = new Rec();
@@ -17,6 +23,7 @@
         R.maxAlternatives = 1;
         R.onresult = function (e) {
             if (!owner) return;
+            clearTimeout(nr);
             var t = '', fin = false;
             for (var i = 0; i < e.results.length; i++) {
                 t += e.results[i][0].transcript;
@@ -29,7 +36,8 @@
         R.onend = finish;
     }
     function finish() {
-        clearTimeout(wd);
+        clearTimeout(wd); clearTimeout(nr);
+        if (ios) iosUsed = true;
         busy = false;
         var o = owner; owner = null;
         if (o && o.onEnd) o.onEnd();
@@ -46,6 +54,17 @@
             try { R.abort(); } catch (x) {}
             setTimeout(function () { if (owner === o) { R = null; finish(); } }, 1500);
         }, 20000);
+        if (ios) {
+            // 7秒たっても文字が1つも来なければ、止めてキーボードの音声入力に切り替える
+            clearTimeout(nr);
+            nr = setTimeout(function () {
+                if (owner !== o) return;
+                iosUsed = true;
+                if (o.onError) o.onError('ios-no-result');
+                try { R.abort(); } catch (x) {}
+                setTimeout(function () { if (owner === o) { R = null; finish(); } }, 800);
+            }, 7000);
+        }
         try { R.start(); }
         catch (e) {
             // 前の聞き取りがまだ残っていた：作り直してもう一度
@@ -58,6 +77,13 @@
 
     window.NNSpeech = {
         ok: !!Rec,
+        isIos: ios,
+        // キーボードの音声入力を使うべきか（音声の仕組みが無い／iPhoneで1回使った）
+        useKeyboard: function () { return !Rec || (ios && iosUsed); },
+        // 文字の欄にカーソルを入れてキーボードを開く（ボタンを押した瞬間に呼ぶこと。あとからだとiPhoneはキーボードを開かない）
+        focusForDictation: function (el) {
+            try { el.focus(); var n = el.value.length; el.setSelectionRange(n, n); } catch (x) {}
+        },
         isBusy: function () { return busy; },
         // 聞き取りを始める。前のが残っていれば、終わるのを待ってから始める
         listen: function (o) {
