@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nasta 佐野一貴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="apple-touch-icon" href="appicon.png">
 <link rel="apple-touch-icon" sizes="57x57" href="appicon.png">
 <link rel="apple-touch-icon" sizes="72x72" href="appicon.png">
@@ -19,7 +22,7 @@
 <meta name="apple-mobile-web-app-title" content="Nasta佐野">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; background-color: #fff; color: #333; line-height: 1.5; }
+body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; background-color: #fff; color: #333; line-height: 1.5; }
 .container { max-width: 480px; margin: 0 auto; background-color: #fff; }
 
 /* ===== PRバナー（画像4スロット構成） ===== */
@@ -255,6 +258,10 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 .nn-dlg .kz-old { color: #c9ced6; }
 .nn-dlg .kz-new a { color: #9cc0f5 !important; }
 .nn-dlg .a2hs-steps h4, .nn-dlg .a2hs-steps b { color: #fff; }
+/* ===== 書体：Noto Sans JP（納まりナビの見出しと同じ書体）。見出し・ボタンはいちばん太い字（Black） ===== */
+button, input, textarea, select { font-family: inherit; }
+.btn-main, .request-title, .nn-dlg > div > div:first-child, .nn-dlg button, .nn-dlg a[href^="tel"],
+.vq-mic, .vq-cand-model, .vq-row-model, .vq-total, .vq-hist-items, .kz-old, .kz-new a { font-weight: 900 !important; }
 </style>
 </head>
 <body>
@@ -723,13 +730,14 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="mail.js"></script>
-<script src="photos.js?v=20261215w"></script>
-<script src="whisper.js?v=20261215w"></script>
-<script src="speech.js?v=20261215w"></script>
-<script src="hinban.js?v=20261215w"></script>
-<script src="kouzoku.js?v=20261215w"></script>
-<script src="voice.js?v=20261215w"></script>
-<script src="extra.js?v=20261215w"></script>
+<script src="photos.js?v=20261215x"></script>
+<script src="whisper.js?v=20261215x"></script>
+<script src="speech.js?v=20261215x"></script>
+<script src="hinban.js?v=20261215x"></script>
+<script src="kouzoku.js?v=20261215x"></script>
+<script src="prices.js?v=20261215x"></script>
+<script src="voice.js?v=20261215x"></script>
+<script src="extra.js?v=20261215x"></script>
 <script>
 function showCallDialog() {
     document.getElementById('callDialog').style.display = 'flex';
