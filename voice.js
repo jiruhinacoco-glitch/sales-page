@@ -425,6 +425,31 @@
         $('voiceDialog').style.display = 'none';
     };
     window.vqMic = startListen;
+    // 写真で品番を探す（品番シール・カタログのページ）：読み取った品番らしい文字を、話した文字の欄に足して候補を出す
+    var ocrBusy = false;
+    window.vqPhoto = function () { if (!ocrBusy) $('vqPhotoIn').click(); };
+    window.vqPhotoPicked = function (inp) {
+        var f = inp.files && inp.files[0];
+        inp.value = '';
+        if (!f || !window.NNOcr) return;
+        stopMic();
+        ocrBusy = true;
+        $('vqPhotoBtn').disabled = true; $('vqPhotoBtn').style.opacity = '0.5';
+        var my = sess;
+        NNOcr.read(f, { onProgress: function (m) { if (my === sess) setStatus(m); } }).then(function (r) {
+            if (my !== sess) return;
+            if (!r.codes.length) { setStatus('品番が読み取れませんでした。品番の文字に近づけて、明るいところでまっすぐ撮ってください。'); return; }
+            var tx = $('vqText');
+            tx.value = (tx.value.trim() ? tx.value.trim() + ' ' : '') + r.codes.slice(0, 8).join(' ');
+            renderCandidates();
+            setStatus('写真から読んだ品番です。候補から選んでください（違っていたら文字の欄を直せます）');
+        }, function () {
+            if (my === sess) setStatus('写真を読めませんでした。電波の良いところで、もう一度撮ってください。');
+        }).then(function () {
+            ocrBusy = false;
+            $('vqPhotoBtn').disabled = false; $('vqPhotoBtn').style.opacity = '1';
+        });
+    };
     window.vqTyped = renderCandidates;
     // 手で書き換えた欄は、そのあと話しても上書きしない
     window.vqManual = function (el) { el.dataset.manual = el.value ? '1' : ''; };

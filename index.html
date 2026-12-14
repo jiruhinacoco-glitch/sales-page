@@ -140,6 +140,8 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 
 /* 音声で見積依頼 */
 .vq-mic { width: 100%; background: linear-gradient(135deg, #3f8a52, #2b6b3a); color: #fff; border: none; border-radius: 8px; padding: 12px 0; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 8px rgba(43,107,58,0.4); }
+.vq-toprow { display: flex; gap: 6px; align-items: flex-start; }
+.vq-photo { flex: 0 0 30%; background: linear-gradient(135deg, #4a6a9a, #2d4d7a); color: #fff; border: none; border-radius: 8px; padding: 12px 0; font-size: 15px; font-weight: bold; font-family: inherit; cursor: pointer; box-shadow: 0 3px 8px rgba(45,77,122,0.4); margin-bottom: 8px; }
 .vq-mic.vq-on { background: linear-gradient(135deg, #e05555, #c03a3a); box-shadow: 0 3px 8px rgba(180,50,50,0.4); }
 .vq-text { width: 100%; border: 1px solid #bbb; border-radius: 6px; padding: 6px 8px; font-size: 14px; font-family: inherit; resize: none; }
 .vq-cands { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; }
@@ -155,7 +157,8 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
   #voiceDialog > div { padding: 8px 10px !important; }
   #vqStatus { margin-bottom: 4px !important; }
   #vqMicWrap { margin-bottom: 5px !important; }
-  #voiceDialog .vq-mic { padding: 8px 0; }
+  #voiceDialog .vq-mic, #voiceDialog .vq-photo { padding: 8px 0; }
+  #voiceDialog .vq-photo { margin-bottom: 5px; }
   #voiceDialog .vq-text { padding: 4px 8px; }
   #voiceDialog .vq-cand { padding: 1px 6px; }
   #voiceDialog .vq-fields input { padding: 3px 7px; }
@@ -379,8 +382,12 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
     <div style="background:#fff; border-radius:12px; padding:12px 10px; width:96%; max-width:460px; max-height:98%; overflow-y:auto; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
         <div style="font-size:15px; font-weight:bold; margin-bottom:4px;">【音声で見積依頼】</div>
         <div id="vqStatus" style="font-size:12px; color:#555; margin-bottom:8px;"></div>
-        <div id="vqMicWrap" style="margin-bottom:8px;">
-            <button id="vqMic" class="vq-mic" type="button" onclick="vqMic()">🎤 <span id="vqMicLabel">押して話す</span></button>
+        <div class="vq-toprow">
+            <div id="vqMicWrap" style="margin-bottom:8px; flex:1; min-width:0;">
+                <button id="vqMic" class="vq-mic" type="button" onclick="vqMic()">🎤 <span id="vqMicLabel">押して話す</span></button>
+            </div>
+            <button id="vqPhotoBtn" class="vq-photo" type="button" onclick="vqPhoto()">📷 写真</button>
+            <input id="vqPhotoIn" type="file" accept="image/*" style="display:none" onchange="vqPhotoPicked(this)">
         </div>
         <textarea id="vqText" class="vq-text" rows="2" placeholder="話した内容がここに出ます（手で直せます）" oninput="vqTyped()"></textarea>
         <div id="vqPickedWrap" style="display:none; margin-top:6px; text-align:left;">
@@ -669,6 +676,7 @@ window.addEventListener("load", () => {
 </script>
 <script src="mail.js"></script>
 <script src="photos.js?v=20261215t"></script>
+<script src="ocr.js?v=20261215t"></script>
 <script src="whisper.js?v=20261215t"></script>
 <script src="speech.js?v=20261215t"></script>
 <script src="hinban.js?v=20261215t"></script>
