@@ -40,7 +40,7 @@
             t.appendChild(im); t.appendChild(x);
             b.thumbs.appendChild(t);
         });
-        b.btn.textContent = b.files.length ? '📷 写真を足す（いま' + b.files.length + '枚）' : '📷 写真を撮る・選ぶ';
+        b.btn.textContent = b.files.length ? '写真を足す（いま' + b.files.length + '枚）' : '写真を撮る・選ぶ';
     }
 
     window.NNPhoto = {

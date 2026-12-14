@@ -36,7 +36,7 @@
 
     // 数量（「3台」「2個」など）を読む。無ければ空
     function readQty(text) {
-        var m = toHankaku(text).match(/(\d+)\s*(台|個|セット|set|つ|枚|本|戸|基)/i);
+        var m = toHankaku(text).match(/(\d+)\s*(台|個|セット|set|つ|枚|本|戸(?!用)|基)/i);   // 「2戸用」は製品の中身なので台数にしない
         return m ? m[1] : '';
     }
 
@@ -238,7 +238,7 @@
             if (c.haiban) b.classList.add('vq-haiban');
             b.onclick = function () { addPicked(c.model, qty, c.haiban); };
             box.appendChild(b);
-        });
+        });        fitCands();
     }
 
     function addPicked(model, qty, haiban) {
@@ -284,6 +284,45 @@
         });
     }
 
+    // ---------- カタログ定価（prices.js：総合カタログから読み取った値。見積の目安） ----------
+    function yen(n) { return '¥' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+    function priceOf(code) {
+        var P = window.NN_PRICES;
+        if (!P) return null;
+        if (P[code]) return P[code];
+        // 色や中身の記号を後ろから外しながら探す（KS-MB4002PY-2PK-S → KS-MB4002PY-2PK）
+        for (var n = code.length - 1; n > 4; n--) {
+            var k = code.slice(0, n), p = P[k];
+            if (!p) continue;
+            if (code.charAt(n) === '-') return p;
+            if (p[2] && /\d$/.test(k) && /^[A-Z]/.test(code.charAt(n))) return p;   // 表の「-2」（2戸用の基本の錠）→ -2L・-2C など
+        }
+        return null;
+    }
+    function renderTotal() {
+        var t = $('vqTotal');
+        if (!t) return;
+        var inc = 0, exc = 0, none = 0, any = 0;
+        picked.forEach(function (p) {
+            var q = parseInt(p.qty, 10) || 0, pr = priceOf(p.model);
+            if (!pr) { none++; return; }
+            any++; inc += pr[0] * q; exc += pr[1] * q;
+        });
+        t.style.display = any ? 'block' : 'none';
+        t.innerHTML = '合計の目安：' + yen(exc) + '（税別）／ ' + yen(inc) + '（税込）' +
+            '<small>総合カタログvol.8の定価です（掛け率・送料・工事費は含みません）' + (none ? '。定価の分からない' + none + '件は含みません' : '') + '</small>';
+    }
+
+    // 画面を下へ動かさずに見られるよう、入りきらない候補を後ろから隠す（最低4件は出す）
+    function fitCands() {
+        var dlg = $('voiceDialog'), box = dlg && dlg.firstElementChild;
+        if (!box || dlg.style.display === 'none') return;
+        var cs = [].slice.call($('vqCands').querySelectorAll('.vq-cand'));
+        cs.forEach(function (c) { c.style.display = ''; });
+        for (var n = cs.length - 1; n >= 4 && box.scrollHeight > box.clientHeight + 1; n--) cs[n].style.display = 'none';
+    }
+    window.addEventListener('resize', function () { setTimeout(fitCands, 50); });
+
     function renderPicked() {
         var box = $('vqPicked');
         box.innerHTML = '';
@@ -297,13 +336,22 @@
                 '<input type="number" min="1" inputmode="numeric" class="vq-qty"><span class="vq-unit">台</span>' +
                 '<button type="button" class="vq-del">×</button>';
             row.querySelector('.vq-row-model').textContent = p.model + (p.haiban ? '（廃番）' : '');
+            var pr = priceOf(p.model), ps = document.createElement('span');
+            ps.className = 'vq-row-price';
+            ps.textContent = pr ? '定価 ' + yen(pr[1]) + '（税別）' : '定価は一覧にありません';
+            if (window.NN_PRICES) row.querySelector('.vq-row-model').appendChild(ps);   // 定価の一覧があるときだけ
             var q = row.querySelector('.vq-qty');
             q.value = p.qty;
-            q.oninput = function () { p.qty = q.value; };
+            q.oninput = function () { p.qty = q.value; renderTotal(); };
             row.querySelector('.vq-del').onclick = function () { picked.splice(i, 1); renderPicked(); };
             box.appendChild(row);
         });
+        var tt = document.createElement('div');
+        tt.id = 'vqTotal'; tt.className = 'vq-total';
+        box.appendChild(tt);
+        renderTotal();
         renderHist();
+        fitCands();
     }
 
     // 🎤の見た目と状態（聞き取りそのものは speech.js の NNSpeech がする）

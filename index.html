@@ -164,10 +164,15 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
   #voiceDialog .vq-fields input { padding: 3px 7px; }
   #vqSend, #vqSend + button { padding: 10px 0 !important; }
   #voiceDialog .vq-btns { margin-top: 8px !important; }
+  #voiceDialog .vq-total small { display: none; }
+  .nn-dlg > div > div:first-child { padding-bottom: 5px; margin-bottom: 6px !important; }
 }
 .vq-cand.vq-haiban .vq-cand-model { color: #777; }
 .vq-row { display: flex; align-items: center; gap: 4px; padding: 4px 0; border-bottom: 1px solid #eee; }
 .vq-row-model { flex: 1; font-size: 13px; font-weight: bold; text-align: left; word-break: break-all; }
+.vq-row-price { display: block; font-size: 10px; font-weight: normal; color: #666; }
+.vq-total { font-size: 12px; font-weight: bold; text-align: right; padding: 4px 0 0; color: #2d4d7a; }
+.vq-total small { display: block; font-size: 9px; font-weight: normal; color: #888; }
 .vq-qty { width: 48px; font-size: 14px; padding: 3px 4px; border: 1px solid #bbb; border-radius: 4px; text-align: right; }
 .vq-unit { font-size: 12px; }
 .vq-del { background: #fff; border: 1px solid #999; border-radius: 4px; width: 26px; height: 26px; font-size: 14px; cursor: pointer; }
@@ -205,6 +210,39 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
     /* PCではロングバナーをやや低く */
     .banner-long { aspect-ratio: 24 / 7; }
 }
+
+/* ===== ウィンドウ（トップページ以外）の見た目をそろえる：飾りを減らし、紺と白の落ち着いた作りに ===== */
+.nn-dlg { background: rgba(12,16,22,0.62) !important; }
+.nn-dlg > div { border-radius: 10px !important; padding: 14px 16px !important; text-align: left !important; box-shadow: 0 8px 24px rgba(0,0,0,0.25) !important; color: #2a2f36; }
+.nn-dlg > div > div:first-child { font-size: 15px !important; font-weight: bold; color: #1f2a38; text-align: left; padding-bottom: 8px; margin-bottom: 10px !important; border-bottom: 1px solid #e2e5e9; letter-spacing: 0.02em; }
+.nn-dlg p, .nn-dlg .dlg-note { color: #4a515b; }
+.nn-dlg .dlg-label, #voiceDialog [style*="font-size:11px; font-weight:bold"] { font-size: 11px !important; color: #59606a; font-weight: bold; }
+#vqStatus { text-align: left; color: #59606a !important; }
+/* ボタン：色の変わり方・光る影をやめる */
+.nn-dlg button, .nn-dlg a[href^="tel"] { box-shadow: none !important; border-radius: 6px !important; font-family: inherit; }
+.nn-dlg .dlg-ok, #vqSend, .nn-dlg button[onclick^="send"] { background: #24406b !important; color: #fff !important; border: 1px solid #24406b !important; font-size: 15px !important; padding: 11px 0 !important; }
+.nn-dlg .dlg-back, .nn-dlg button[onclick^="close"] { background: #fff !important; color: #2a2f36 !important; border: 1px solid #c5cad1 !important; font-size: 15px !important; padding: 11px 0 !important; }
+.nn-dlg a[href^="tel"] { background: #b8322f !important; font-size: 15px !important; padding: 11px 0 !important; }
+.nn-dlg .vq-btns, .nn-dlg .dlg-btns, .nn-dlg > div > div[style*="display:flex; gap:12px"] { gap: 8px !important; }
+.nn-dlg .vq-mic { background: #2f6b3f !important; border-radius: 6px; padding: 11px 0; font-size: 15px; }
+.nn-dlg .vq-mic.vq-on { background: #b8322f !important; }
+.nn-dlg .vq-photo { background: #fff !important; color: #24406b !important; border: 1px solid #9fb0c8 !important; font-size: 14px; padding: 11px 0; }
+.nn-dlg .kz-mic { background: #2f6b3f; }
+.nn-dlg .kz-mic.vq-on { background: #b8322f; }
+.nn-dlg .kz-quote { background: #24406b; }
+.ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; margin-right: 5px; }
+.kz-mic .ic { margin-right: 0; width: 20px; height: 20px; vertical-align: middle; }
+/* 札・枠：色の薄い地や点線をやめ、白地に灰色の線 */
+.nn-dlg .vq-cand { background: #fff; border: 1px solid #cfd6df; border-radius: 6px; }
+.nn-dlg .vq-cand-model { color: #1f3a63; }
+.nn-dlg .vq-cand.vq-haiban { background: #f5f5f5; }
+.nn-dlg .vq-hist { background: #fff; border: 1px solid #cfd6df; }
+.nn-dlg .vq-hist-top { color: #6a717b; }
+.nn-dlg .rp-chip { border-color: #c5cad1; color: #2a2f36; border-radius: 6px; }
+.nn-dlg .rp-chip.on { background: #24406b; border-color: #24406b; color: #fff; }
+.nn-dlg .ph-btn { border: 1px solid #c5cad1; color: #24406b; }
+.nn-dlg .vq-text, .nn-dlg .dlg-input, .nn-dlg .vq-fields input { border-color: #c5cad1; }
+.nn-dlg .vq-total { color: #1f2a38; }
 </style>
 </head>
 <body>
@@ -335,9 +373,9 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 
 </div>
 <!-- 電話確認ダイアログ -->
-<div id="callDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+<div id="callDialog" class="nn-dlg" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
     <div style="background:#fff; border-radius:12px; padding:25px 20px; width:85%; max-width:320px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
-        <div style="font-size:15px; font-weight:bold; margin-bottom:8px;">【在庫確認】</div>
+        <div style="font-size:15px; font-weight:bold; margin-bottom:8px;">在庫確認</div>
         <div style="font-size:18px; font-weight:bold; margin-bottom:6px;">札幌支店へ電話しますか？</div>
         <div style="font-size:20px; font-weight:bold; color:#333; margin-bottom:20px;">Tel:011-741-2250</div>
         <div style="display:flex; gap:12px; justify-content:center;">
@@ -348,9 +386,9 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 </div>
 
 <!-- 提案資料依頼ダイアログ -->
-<div id="baDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+<div id="baDialog" class="nn-dlg" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
     <div style="background:#fff; border-radius:12px; padding:25px 20px; width:85%; max-width:320px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
-        <div style="font-size:15px; font-weight:bold; margin-bottom:12px;">【BA(BeforeAfter)提案資料依頼】</div>
+        <div style="font-size:15px; font-weight:bold; margin-bottom:12px;">BA（Before/After）提案資料依頼</div>
         <div style="font-size:17px; font-weight:bold; margin-bottom:20px; line-height:1.6;">既存写真の添付を<br>お願いします。</div>
         <div style="display:flex; gap:12px; justify-content:center;">
             <button onclick="sendMailAndClose('提案資料依頼', 'baDialog')" style="flex:1; background:linear-gradient(135deg, #4a6a9a, #2d4d7a); color:#fff; border:none; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer; box-shadow:0 3px 8px rgba(45,77,122,0.4);">依頼</button>
@@ -360,9 +398,9 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 </div>
 
 <!-- 調査依頼ダイアログ -->
-<div id="surveyDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+<div id="surveyDialog" class="nn-dlg" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
     <div style="background:#fff; border-radius:12px; padding:25px 20px; width:85%; max-width:320px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
-        <div style="font-size:15px; font-weight:bold; margin-bottom:12px;">宅配BOX・POST<br>【調査依頼】</div>
+        <div style="font-size:15px; font-weight:bold; margin-bottom:12px;">調査依頼（宅配BOX・POST）</div>
         <div style="font-size:14px; line-height:1.8; margin-bottom:20px; text-align:left;">
             <p style="margin-bottom:8px;">①調査を承る場合は<br>　宅配BOX・POSTに限ります。</p>
             <p>②遠方の場合は、ご対応が<br>　難しい場合がございます。</p>
@@ -378,15 +416,15 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 </div>
 
 <!-- 音声で見積依頼ダイアログ -->
-<div id="voiceDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+<div id="voiceDialog" class="nn-dlg" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
     <div style="background:#fff; border-radius:12px; padding:12px 10px; width:96%; max-width:460px; max-height:98%; overflow-y:auto; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,0.3);">
-        <div style="font-size:15px; font-weight:bold; margin-bottom:4px;">【音声で見積依頼】</div>
+        <div style="font-size:15px; font-weight:bold; margin-bottom:4px;">音声で見積依頼</div>
         <div id="vqStatus" style="font-size:12px; color:#555; margin-bottom:8px;"></div>
         <div class="vq-toprow">
             <div id="vqMicWrap" style="margin-bottom:8px; flex:1; min-width:0;">
-                <button id="vqMic" class="vq-mic" type="button" onclick="vqMic()">🎤 <span id="vqMicLabel">押して話す</span></button>
+                <button id="vqMic" class="vq-mic" type="button" onclick="vqMic()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><span id="vqMicLabel">押して話す</span></button>
             </div>
-            <button id="vqPhotoBtn" class="vq-photo" type="button" onclick="vqPhoto()">📷 写真</button>
+            <button id="vqPhotoBtn" class="vq-photo" type="button" onclick="vqPhoto()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>写真</button>
             <input id="vqPhotoIn" type="file" accept="image/*" style="display:none" onchange="vqPhotoPicked(this)">
         </div>
         <textarea id="vqText" class="vq-text" rows="2" placeholder="話した内容がここに出ます（手で直せます）" oninput="vqTyped()"></textarea>
@@ -412,13 +450,13 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 </div>
 
 <!-- 後継品を調べるダイアログ -->
-<div id="kouzokuDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+<div id="kouzokuDialog" class="nn-dlg" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
     <div class="dlg-box">
-        <div class="dlg-title">【後継品を調べる】</div>
+        <div class="dlg-title">後継品を調べる</div>
         <div class="dlg-note">宅配ボックスの廃番品番から、後継品を探せます。</div>
         <div class="kz-search">
             <input id="kzInput" class="dlg-input" type="text" placeholder="例：KS-TLH-A ／ プチ宅" oninput="kzSearch()">
-            <button id="kzMic" class="kz-mic" type="button" onclick="kzMic()">🎤</button>
+            <button id="kzMic" class="kz-mic" type="button" onclick="kzMic()" aria-label="声で入力"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg></button>
         </div>
         <div id="kzList" class="kz-list"></div>
         <div class="dlg-btns"><button class="dlg-back" onclick="closeExtraDialog('kouzokuDialog')">戻る</button></div>
@@ -426,9 +464,9 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 </div>
 
 <!-- 修理・不具合相談ダイアログ -->
-<div id="repairDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+<div id="repairDialog" class="nn-dlg" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
     <div class="dlg-box">
-        <div class="dlg-title">【修理・不具合のご相談】</div>
+        <div class="dlg-title">修理・不具合のご相談</div>
         <div class="dlg-label">症状（当てはまるものを押す）</div>
         <div class="rp-chips">
             <button type="button" class="rp-chip" onclick="rpToggle(this)">扉が開かない</button>
@@ -446,7 +484,7 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
         <div class="dlg-label">くわしい状況</div>
         <div class="kz-search">
             <textarea id="rpMemo" class="vq-text" rows="2" placeholder="いつから・何台など"></textarea>
-            <button id="rpMic" class="kz-mic" type="button" onclick="rpMic()">🎤</button>
+            <button id="rpMic" class="kz-mic" type="button" onclick="rpMic()" aria-label="声で入力"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg></button>
         </div>
         <div class="dlg-label">写真（あれば）</div>
         <div id="rpPhotos" class="ph-box"></div>
@@ -459,9 +497,9 @@ body { font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; backgroun
 </div>
 
 <!-- ホーム画面に追加ダイアログ -->
-<div id="a2hsDialog" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+<div id="a2hsDialog" class="nn-dlg" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
     <div class="dlg-box">
-        <div class="dlg-title">【ホーム画面に追加】</div>
+        <div class="dlg-title">ホーム画面に追加</div>
         <div class="dlg-note">追加すると、アプリのように1回で開けます。</div>
         <div class="a2hs-steps">
             <div id="a2hsIos">
@@ -675,14 +713,14 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="mail.js"></script>
-<script src="photos.js?v=20261215t"></script>
-<script src="ocr.js?v=20261215t"></script>
-<script src="whisper.js?v=20261215t"></script>
-<script src="speech.js?v=20261215t"></script>
-<script src="hinban.js?v=20261215t"></script>
-<script src="kouzoku.js?v=20261215t"></script>
-<script src="voice.js?v=20261215t"></script>
-<script src="extra.js?v=20261215t"></script>
+<script src="photos.js?v=20261215u"></script>
+<script src="ocr.js?v=20261215u"></script>
+<script src="whisper.js?v=20261215u"></script>
+<script src="speech.js?v=20261215u"></script>
+<script src="hinban.js?v=20261215u"></script>
+<script src="kouzoku.js?v=20261215u"></script>
+<script src="voice.js?v=20261215u"></script>
+<script src="extra.js?v=20261215u"></script>
 <script>
 function showCallDialog() {
     document.getElementById('callDialog').style.display = 'flex';
