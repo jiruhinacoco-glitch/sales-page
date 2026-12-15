@@ -103,7 +103,8 @@ body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-
 .ic-green  { background: #3c9256; }  /* 在庫確認 */
 .ic-purple { background: #7b5bb5; }  /* 提案資料依頼 */
 .ic-teal   { background: #2a95a3; }  /* 調査依頼 */
-.req-btn-voice { border-color: #e88a72; }
+.req-btn-voice { border-color: #e88a72; position: relative; }
+.voice-badge { position: absolute; top: -1px; right: -1px; background: #d4553b; color: #fff; font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 0 10px 0 8px; border: 1px solid rgba(255,255,255,0.7); letter-spacing: 0.05em; }
 .ic-olive  { background: #7d9a2c; }  /* 後継品を調べる */
 .ic-rose   { background: #b44a68; }  /* 修理・不具合相談 */
 .req-btn-wide { grid-column: 1 / -1; justify-content: center; }
@@ -291,15 +292,9 @@ button, input, textarea, select { font-family: inherit; }
             <div class="request-title">営業担当へ個別依頼</div>
         </div>
         <div class="request-grid">
-            <!-- 並び：上段＝見積の2つ／中段＝在庫・後継品／下段＝資料（提案資料・調査）／最後＝修理相談 -->
-            <button class="req-btn" onclick="sendMail('見積依頼')">
-                <span class="btn-icon ic-blue">📄</span>
-                <div class="req-btn-content">
-                    <span class="btn-sub">メールで</span>
-                    <span class="btn-main">見積依頼</span>
-                </div>
-            </button>
-            <button class="req-btn req-btn-voice" onclick="showVoiceDialog()">
+            <!-- 並び：上段＝見積依頼（音声対応）／中段＝在庫・後継品／下段＝資料（提案資料・調査） -->
+            <button class="req-btn req-btn-voice req-btn-wide" onclick="showVoiceDialog()">
+                <span class="voice-badge">音声対応</span>
                 <span class="btn-icon ic-red">🎤</span>
                 <div class="req-btn-content">
                     <span class="btn-sub">音声で</span>
@@ -334,13 +329,6 @@ button, input, textarea, select { font-family: inherit; }
                     <span class="btn-main">調査依頼</span>
                 </div>
             </button>
-            <button class="req-btn req-btn-wide" onclick="showRepairDialog()">
-                <span class="btn-icon ic-rose">🔧</span>
-                <div class="req-btn-content">
-                    <span class="btn-sub">納めた後の</span>
-                    <span class="btn-main">修理・不具合相談</span>
-                </div>
-            </button>
         </div>
         <button id="a2hsBtn" class="a2hs-btn" type="button" onclick="showA2hsDialog()">📲 このページをホーム画面に追加する</button>
     </div>
@@ -350,7 +338,6 @@ button, input, textarea, select { font-family: inherit; }
         <div class="contact-info">
             <div class="contact-info-name" id="staffName">■営業担当：佐野 一貴</div>
             <div id="staffTel">TEL：011-741-2250</div>
-            <div id="staffMail">✉：k&#45;sano&#64;nasta&#46;co&#46;jp</div>
         </div>
         <div class="catalog-img-wrap">
             <a href="https://www.catalabo.org/iportal/CatalogViewInterfaceStartUpAction.do?method=startUp&mode=PAGE&volumeID=CATALABO&catalogId=82024360000&pageGroupId=&designID=link&catalogCategoryId=&designConfirmFlg=" target="_blank">
@@ -616,7 +603,7 @@ function setSlot(slotId, imgVal, linkVal, altText) {
   const img = resolveImg(imgVal);
   if (!img) { el.classList.add("empty"); return; }
   el.classList.remove("empty");
-  el.innerHTML = '<img src="' + img + '" alt="' + (altText || "") + '">';
+  el.innerHTML = '<img src="' + img + '" alt="' + (altText || "") + '"' + (slotId === "slot1" ? ' fetchpriority="high"' : '') + '>';
   if (linkVal) { el.href = linkVal; }
   else { el.removeAttribute("href"); el.style.cursor = "default"; }
 }
@@ -631,7 +618,7 @@ function setStaff(rec) {
     if (window.__setStaffTel) window.__setStaffTel(rec[COL.tel]);
   }
   if (rec[COL.mail]) {
-    document.getElementById("staffMail").textContent = "✉：" + rec[COL.mail];
+    // メールアドレスは画面に出さない（送り先としてだけ使う）
     if (window.__setStaffMail) window.__setStaffMail(rec[COL.mail]);
   }
 }
@@ -648,11 +635,26 @@ async function loadBanners() {
     return;
   }
 
+  // 前回読んだ表があれば、待たずにそれで表示する（表を読みに行くと1〜数秒かかるため）
+  let cached = "";
+  try { cached = localStorage.getItem(BANNER_KEY) || ""; } catch (e) {}
+  if (cached) { try { showBanners(csvToObjects(parseCSV(cached)), cid); } catch (e) {} }
+
   try {
     const res = await fetch(SHEET_CSV_URL + "&_=" + Date.now());
     const text = await res.text();
-    const records = csvToObjects(parseCSV(text));
+    if (!res.ok || !text) throw new Error("表を読めませんでした");
+    try { localStorage.setItem(BANNER_KEY, text); } catch (e) {}
+    if (text === cached) return;               // 前回と同じなら表示し直さない
+    showBanners(csvToObjects(parseCSV(text)), cid);
+  } catch (e) {
+    console.error("バナー読み込み失敗:", e);
+    if (!cached) clearLoading();
+  }
+}
 
+const BANNER_KEY = "nasta_banner_csv";
+function showBanners(records, cid) {
     // 企業IDで該当行を検索（なければ先頭行）
     let rec = null;
     if (cid) rec = records.find(r => r[COL.id] === cid);
@@ -667,18 +669,13 @@ async function loadBanners() {
 
     // ②③が両方空なら行ごと隠す
     const s2 = resolveImg(rec[COL.img2]), s3 = resolveImg(rec[COL.img3]);
-    if (!s2 && !s3) document.getElementById("row23").classList.add("empty");
+    document.getElementById("row23").classList.toggle("empty", !s2 && !s3);
 
     // 担当者情報反映
     setStaff(rec);
 
     // バナーが入った後にアニメーション初期化
     if (typeof initReveal === "function") setTimeout(initReveal, 100);
-
-  } catch (e) {
-    console.error("バナー読み込み失敗:", e);
-    clearLoading();
-  }
 }
 
 function clearLoading() {
@@ -697,13 +694,8 @@ function initReveal() {
   ["#slot1", "#row23", "#slot4"].forEach(sel => {
     document.querySelectorAll(sel).forEach(el => bannerEls.push(el));
   });
-  bannerEls.forEach(el => {
-    if (!el.classList.contains("reveal")) el.classList.add("reveal");
-  });
-  // 順番に時間差(200msずつ)で表示
-  bannerEls.forEach((el, i) => {
-    setTimeout(() => el.classList.add("visible"), 150 + i * 200);
-  });
+  // 製品バナーは待たせずにすぐ出す（ふわっと表示の時間差をやめた）
+  bannerEls.forEach(el => { el.classList.remove("reveal"); el.classList.add("visible"); });
 
   // --- 依頼ボタン・カタログ画像：スクロールで入ってきたら表示 ---
   const scrollEls = [];
