@@ -16,7 +16,7 @@
     var iosUsed = false;
 
     function make() {
-        R = new Rec();
+        var me = R = new Rec();
         R.lang = 'ja-JP';
         R.continuous = false;
         R.interimResults = true;
@@ -24,6 +24,7 @@
         R.onresult = function (e) {
             if (!owner) return;
             clearTimeout(nr);
+            heard = true;
             var t = '', fin = false;
             for (var i = 0; i < e.results.length; i++) {
                 t += e.results[i][0].transcript;
@@ -34,9 +35,21 @@
             // 二度と文字にならない（Safari の不具合 WebKit 321436）。iPhone は自然に終わるのを待つ。
             if (fin && !ios) { try { R.stop(); } catch (x) {} }
         };
-        R.onerror = function (e) { if (owner && owner.onError) owner.onError(e.error); };
-        R.onend = finish;
+        R.onerror = function (e) {
+            if (R !== me) return;                  // 作り直す前の古い係からの知らせは捨てる
+            // iPhone：Siri・音声入力が切ってある機種などは、標準の聞き取りがすぐ断られる → 録音方式へ切り替える
+            if (ios && owner && !heard && SW_ERR.indexOf(e.error) >= 0 && wOk) { goDeaf(owner); return; }
+            if (owner && owner.onError) owner.onError(e.error);
+        };
+        R.onend = function () {
+            if (R !== me) return;
+            // iPhone：文字が1つも来ないまま、始めてすぐ終わった（機種によって起きる）→ 録音方式へ切り替える
+            if (ios && owner && !heard && t0 && Date.now() - t0 < 3000 && wOk) { goDeaf(owner); return; }
+            finish();
+        };
     }
+    var heard = false, t0 = 0;
+    var SW_ERR = ['service-not-allowed', 'not-allowed', 'audio-capture', 'network', 'language-not-supported'];
     function finish() {
         clearTimeout(wd); clearTimeout(nr);
         busy = false;
@@ -101,8 +114,12 @@
                 // 始めてから8秒、何も文字が来なければ「聞こえなくなった」とみなす
                 clearTimeout(nr);
                 nr = setTimeout(function () { goDeaf(o); }, 8000);
+                heard = false; t0 = Date.now();
                 try { R.start(); }
-                catch (e) { busy = false; owner = null; if (o.onError) o.onError('start-failed'); if (o.onEnd) o.onEnd(); }
+                catch (e) {
+                    if (wOk) { goDeaf(o); return; }       // 標準の聞き取りが始められない → 録音方式へ
+                    busy = false; owner = null; if (o.onError) o.onError('start-failed'); if (o.onEnd) o.onEnd();
+                }
             });
             return;
         }
