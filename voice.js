@@ -115,7 +115,7 @@
         HINBAN_LIST.forEach(function (row, idx) {
             var key = normModel(row[0]);
             var short = key.replace(/^KS/, '');
-            var score = 0, bk = 0, pl = 0, whole = false;
+            var score = 0, bk = 0, pl = 0, whole = false, lt = false;
             baseKeys(row).forEach(function (b) {             // 親の品番（KS-TL04R など）を言った
                 var bs = b.replace(/^KS/, '');
                 if (flat.indexOf(b) >= 0) bk = Math.max(bk, b.length);
@@ -134,7 +134,7 @@
                 if (main && nums.some(function (n) { return n.indexOf(main) >= 0; })) {
                     score = 50;
                     var letters = short.match(/^[A-Z]+/);
-                    if (letters && flat.indexOf(letters[0]) >= 0) score += 20;  // MB・TL など
+                    if (letters && flat.indexOf(letters[0]) >= 0) { score += 20; lt = true; }  // MB・TL など
                 }
             }
             // 製品名の単語（床下換気口・宅配ボックス など）が話した中にあれば
@@ -181,7 +181,9 @@
             });
             if (score > 0) {
                 if (!row[3]) score += 8;                     // 販売中のものを先に
-                out.push({ model: row[0], name: row[1] || row[2] || '', haiban: row[3], url: row[4], score: score, idx: idx });
+                // strong：品番そのもの（丸ごと・頭の部分・親の品番・英字＋数字）を言った
+                out.push({ model: row[0], name: row[1] || row[2] || '', haiban: row[3], url: row[4], score: score, idx: idx,
+                           strong: !!(whole || pl >= 7 || bk || lt) });
             }
         });
         out.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });
@@ -192,10 +194,16 @@
             var k = r.replace(/-/g, '');
             var known = HINBAN_LIST.some(function (row) { return normModel(row[0]).indexOf(k) >= 0; });
             if (!known && !out.some(function (o) { return o.model === r; })) {
-                out.push({ model: r, name: '一覧にない品番', haiban: 0, score: 1, idx: 99999 });
+                out.push({ model: r, name: '一覧にない品番', haiban: 0, score: 1, idx: 99999, strong: true });
             }
         });
+        // 質問・要望の話し方（「どれがよいですか」「枠に合う」など）で、品番そのものを言っていないときは候補を出さない。
+        // 数字（450など）や「ポスト」だけで合いそうにない品番を出すと、まちがって選ばれてトラブルのもとになるため
+        if (isSoudan(text) && !out.some(function (o) { return o.strong; })) return [];
         return out;
+    }
+    function isSoudan(text) {
+        return /どれ|どの|ですか|ますか|でしょう|[?？]|おすすめ|オススメ|お勧め|教えて|探して|知りたい|相談|合う|合わせ|収ま|納ま|枠|高さ|奥行|寸法|ミリ|mm|ｍｍ/i.test(text) || /幅\s*[0-9０-９]/.test(text);
     }
 
     function $(id) { return document.getElementById(id); }
@@ -225,7 +233,7 @@
         if (!text) return;
         var list = findCandidates(text);
         if (!list.length) {
-            box.innerHTML = '<div style="font-size:12px; color:#888;">品番の候補はありません。このまま「依頼」を押すと、話した内容をそのままメールに入れます。</div>';
+            box.innerHTML = '<div style="font-size:12px; color:#888; grid-column:1 / -1;">' + (isSoudan(text) ? 'ご要望・ご相談として承ります。' : '品番の候補はありません。') + 'このまま「依頼」を押すと、話した内容をそのままメールに入れます。</div>';
             return;
         }
         var qty = readQty(text);
