@@ -20,7 +20,8 @@
         '.nn-tfx.out::after{animation:nnTfxRing .5s ease-out forwards;}' +
         '@keyframes nnTfxRing{0%{opacity:1;transform:scale(.6)}100%{opacity:0;transform:scale(1.6)}}' +
         '@keyframes nnTfxOut{0%{opacity:1}100%{opacity:0}}' +
-        '.nn-slide-on{outline:3px solid #5aaaff !important;outline-offset:-3px !important;filter:brightness(1.18) !important;}' +
+        '.nn-slide-on{outline:3px solid #5aaaff !important;outline-offset:-3px !important;filter:brightness(1.18) !important;' +
+        'box-shadow:0 0 0 2px rgba(90,170,255,.9),0 0 16px 5px rgba(60,150,255,.75) !important;}' +
         'button,a,[onclick]{-webkit-tap-highlight-color:transparent;}' +
         'html,body{touch-action:pan-x pan-y;}';   // 1本指の送りだけ（つまむ拡大・縮小はしない）
     (document.head || document.documentElement).appendChild(st);
@@ -78,23 +79,30 @@
         return { v: v, h: h };
     }
     var S = null;
-    function off() { if (S && S.cur) S.cur.classList.remove('nn-slide-on'); }
+    // 光を消す。指を離したときは少しだけ残して、押したボタンが分かるようにする
+    function off(later) {
+        if (!S || !S.cur) return;
+        var el = S.cur; S.cur = null;
+        if (later) setTimeout(function () { el.classList.remove('nn-slide-on'); }, 180);
+        else el.classList.remove('nn-slide-on');
+    }
     addEventListener('touchstart', function (e) {
         off(); S = null;
         if (!e.touches || e.touches.length !== 1) return;
         var p = pressable(e.target); if (!p) return;
         var t = e.touches[0];
-        S = { cur: null, x: t.clientX, y: t.clientY, slid: false, dirs: scrollDirs(e.target) };
+        S = { cur: p, x: t.clientX, y: t.clientY, slid: false, dirs: scrollDirs(e.target) };
+        p.classList.add('nn-slide-on');   // 指を置いたボタンを青く光らせる
     }, { passive: true, capture: true });
     addEventListener('touchmove', function (e) {
         if (!S) return;
         if (e.touches.length !== 1) { off(); S = null; return; }
         var t = e.touches[0], dx = t.clientX - S.x, dy = t.clientY - S.y;
         if (!S.slid) {
-            if (e.cancelable === false) { S = null; return; }
+            if (e.cancelable === false) { off(); S = null; return; }
             if (Math.hypot(dx, dy) < 4) return;
             var vert = Math.abs(dy) >= Math.abs(dx);
-            if ((vert && S.dirs.v) || (!vert && S.dirs.h)) { S = null; return; }   // 送れる向き＝画面の送りに任せる
+            if ((vert && S.dirs.v) || (!vert && S.dirs.h)) { off(); S = null; return; }   // 送れる向き＝画面の送りに任せる（光は消す）
             S.slid = true;
         }
         if (e.cancelable) e.preventDefault();
@@ -103,7 +111,7 @@
         if (p !== S.cur) { off(); S.cur = p; if (p) p.classList.add('nn-slide-on'); }
     }, { passive: false, capture: true });
     addEventListener('touchend', function (e) {
-        var s = S; off(); S = null;
+        var s = S; off(true); S = null;
         if (!s || !s.slid) return;
         var t = e.changedTouches && e.changedTouches[0]; if (!t) return;
         if (Math.hypot(t.clientX - s.x, t.clientY - s.y) < 12) return;
