@@ -57,6 +57,7 @@
     function finish() {
         clearTimeout(wd); clearTimeout(nr);
         busy = false;
+        toRec();   // iPhone：1回聞き取れたら、次からは録音して文字にする方式で（ボタンのまま話せる）
         var o = owner; owner = null;
         if (o && o.onEnd) o.onEnd();
         if (pending) { var p = pending; pending = null; begin(p); }
@@ -83,6 +84,10 @@
     // そこから先は録音して端末の中で文字にする方式（whisper.js）に切り替える
     var wOk = ios && window.NNWhisper && NNWhisper.ok;
     var useW = false;
+    // iPhone の2回目から：Safari の聞き取りは文字にならないので、録音して端末の中で文字にする方式に切り替える。
+    // 文字起こしの部品はこの時点で読み込み始めておき、2回目を押したときに待たせない。
+    function toRec() { if (ios && iosUsed && wOk && !useW) { useW = true; NNWhisper.prepare().catch(function () {}); } }
+    toRec();
     function goDeaf(o) {                          // Safari が聞こえなくなった：録音方式へ切り替える
         if (!wOk || owner !== o) return;
         useW = true;

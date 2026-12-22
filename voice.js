@@ -532,7 +532,7 @@
                  [/茄子(?:田|た)/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
     function fixHeard(t) { HEARD.forEach(function (h) { t = t.replace(h[0], h[1]); }); return t; }
     var gotText = false;
-    var KB_MSG = '2回目からは、開いたキーボードの🎤（右下）を押して話してください。話し終わったら、キーボードの外を押します。';
+    var KB_MSG = 'キーボードの🎤（右下）を押して話してください。話し終わったら、キーボードの外を押します。';
     function startListen() {
         if (!window.NNSpeech) return;
         // iPhoneは途中で止めない。文字が出始めていれば待ってもらい、まだ何も出ていなければ新しく聞き直す
