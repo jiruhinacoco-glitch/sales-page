@@ -298,7 +298,7 @@
     var lastPart = '';   // 2回目以降に話した分（追記した部分）
     function renderCandidates() {
         var box = $('vqCands');
-        var text = $('vqText').value.trim();
+        var text = fixHeard($('vqText').value.trim());   // 聞きまちがいの直し（キーボードの音声入力で入った文字にも効かせる。欄の文字は書き換えない）
         var pf = parseFields(text);
         fillField('vqBukken', pf.bukken);
         fillField('vqIrai', pf.irai);
@@ -507,7 +507,7 @@
         if (!frameMic) {
             $('vqMic').classList.toggle('vq-on', on);
             $('vqMicLabel').textContent = on ? (window.NNSpeech && NNSpeech.isIos && !NNSpeech.usesWhisper ? '聞いています（話し終わると止まる）' : '聞いています（押すと止まる）')
-                : (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard() ? 'もう一度話す（キーボード右下のマイクボタン）' : '押して話す');
+                : (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard() ? '話す（キーボード右下のマイクボタン）' : '押して話す');
         }
         if (msg) setStatus(msg);
         else if (on) setStatus('聞いています…');
@@ -544,7 +544,7 @@
     var HEARD = [[/n\s*a\s*s\s*t\s*a?\s*r?\s*i?\s*n\s*t\s*e\s*r\s*[a-z]*\.?/gi, 'ナスタインターホン'], [/inter\s*(?:phone|fone|hon|ron)\.?/gi, 'インターホン'],
                  [/nasta/gi, 'ナスタ'], [/ナスタ?インター(?:ロン|フォン|ホン)?(?=\s*[2２通ツ])/g, 'ナスタインターホン'], [/ツー\s*ライト/g, 'ライト'],
                  [/ハイ[フコ]ン/g, '-'],[/(インター[ホフ]ォ?ン)\s*(通|ツー|つー|2)/g, 'インターホン2'], [/[ラダバマ]スタ(?=\s*(インター|ボックス|BOX|ポスト|宅配|の))/g, 'ナスタ'],
-                 [/茄子(?:田|た)/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
+                 [/茄子(?:田|た)/g, 'ナスタ'], [/(?:松田|マスタ|マツダ|那須田|なすた)(?=\s*(?:の)?\s*(?:インター|ボックス|BOX|ポスト|宅配))/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
     function fixHeard(t) { HEARD.forEach(function (h) { t = t.replace(h[0], h[1]); }); return t; }
     var gotText = false;
     var KB_MSG = 'キーボード右下のマイクボタンを押して話してください。話し終わったら、キーボードの外を押します。';
@@ -613,7 +613,7 @@
             setStatus('このブラウザでは音声が使えません。下の欄に品番を入力してください。');
         }
         setMicUi(false);
-        if (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard()) setStatus('「もう一度話す」を押し、キーボード右下のマイクボタンで話してください');
+        if (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard()) setStatus('緑のボタンを押し、キーボード右下のマイクボタンで話してください。例：「KS-MB301Sを3台、物件名は〇〇マンション、依頼元は〇〇建設、納期は来月末」');
         $('voiceDialog').style.display = 'flex';
     };
     window.closeVoiceDialog = function () {

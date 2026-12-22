@@ -86,6 +86,9 @@
     var useW = false;
     // iPhone の2回目から：Safari の聞き取りは文字にならないので、録音して端末の中で文字にする方式に切り替える。
     // 文字起こしの部品はこの時点で読み込み始めておき、2回目を押したときに待たせない。
+    // iPhone は最初からキーボードの音声入力だけを使う。Safari の聞き取りは、毎回の許可の確認・「どうぞ」の待ち・
+    // 文字にならない不具合（WebKit 321436）があり、安定しないため。キーボードの音声入力は許可の確認も待ちも無い。
+    var IOS_KEYBOARD_ONLY = true;
     var AUTO_REC = false;   // 2回目から録音方式にするか。false＝2回目からはキーボードの音声入力（本人の希望）
     function toRec() { if (AUTO_REC && ios && iosUsed && wOk && !useW) { useW = true; NNWhisper.prepare().catch(function () {}); } }
     toRec();
@@ -199,7 +202,7 @@
         prepare: function () { if (useW) NNWhisper.prepare().catch(function () {}); },
         isIos: ios,
         // キーボードの音声入力を使うべきか（音声の仕組みが無い／iPhoneで1回聞き取れた＝2回目からは Safari の聞き取りが文字にならない）
-        useKeyboard: function () { return (!Rec && !useW) || (ios && iosUsed && !useW && !(AUTO_REC && wOk)); },   // 録音方式が使える iPhone ではキーボードにしない
+        useKeyboard: function () { return (!Rec && !useW) || (ios && IOS_KEYBOARD_ONLY) || (ios && iosUsed && !useW && !(AUTO_REC && wOk)); },   // 録音方式が使える iPhone ではキーボードにしない
         // iPhone は🎤を「聞き取り用の小さなページ（mic.html）」にして、使うたびに作り直す
         useFrame: false,   // 小さなページ方式は効かなかった（WebKit 321436 の報告でも同じ）
         mountMic: mountMic,
