@@ -257,7 +257,7 @@
             }
         });
         out.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });
-        out = out.slice(0, 10);              // 画面を下へ動かさずに見られる数（2列×5段）
+        out = out.slice(0, 300);              // 候補の枠の中でスクロールして見られる（見えるのは2列×5段）
         // 一覧に無い品番らしい文字（英字2つ以上＋数字）も候補にする
         var rawModels = sp.replace(/[^A-Z0-9-]/g, ' ').match(/[A-Z]{2,}[A-Z0-9-]*\d[A-Z0-9-]*/g) || [];
         rawModels.forEach(function (r) {
@@ -316,6 +316,8 @@
         // 品番を1つ選んだあとに台数を言った：その品番の台数を合わせる（手で直した台数はそのまま）
         if (qty && picked.length === 1 && !picked[0].manualQty && picked[0].qty !== qty) { picked[0].qty = qty; renderPicked(); }
         var list = stext ? findCandidates(stext) : [];
+        box.scrollTop = 0;
+        $('vqCandsLabel').textContent = '品番の候補（押すと追加）' + (list.length > 10 ? '　全' + list.length + '件 ▼下へスクロールできます' : '');
         if (!list.length) {
             box.innerHTML = '<div style="font-size:12px; color:#888; grid-column:1 / -1;">' + (isSoudan(stext) ? 'ご要望・ご相談として承ります。' : '品番の候補はありません。') + 'このまま「依頼」を押すと、話した内容をそのままメールに入れます。</div>';
             return;
@@ -601,6 +603,7 @@
         $('vqText').value = '';
         ['vqBukken', 'vqIrai', 'vqNouki'].forEach(function (id) { $(id).value = ''; $(id).dataset.manual = ''; });
         $('vqCands').innerHTML = '';
+        $('vqCandsLabel').textContent = '品番の候補（押すと追加）';
         renderPicked();
         stopMic();
         mountFrameMic();

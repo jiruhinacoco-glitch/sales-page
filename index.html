@@ -152,7 +152,7 @@ body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-
 .vq-photo { flex: 0 0 30%; background: linear-gradient(135deg, #4a6a9a, #2d4d7a); color: #fff; border: none; border-radius: 8px; padding: 12px 0; font-size: 15px; font-weight: bold; font-family: inherit; cursor: pointer; box-shadow: 0 3px 8px rgba(45,77,122,0.4); margin-bottom: 8px; }
 .vq-mic.vq-on { background: linear-gradient(135deg, #e05555, #c03a3a); box-shadow: 0 3px 8px rgba(180,50,50,0.4); }
 .vq-text { width: 100%; border: 1px solid #bbb; border-radius: 6px; padding: 6px 8px; font-size: 14px; font-family: inherit; resize: none; }
-.vq-cands { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; }
+.vq-cands { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; max-height: 236px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-right: 2px; }
 .vq-cand { background: #eef3fa; border: 1px solid #4a6a9a; border-radius: 6px; padding: 3px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-width: 0; }
 .vq-cand-model { font-size: 13px; font-weight: bold; color: #2d4d7a; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vq-cand-cat { font-size: 9px; color: #666; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -453,7 +453,7 @@ button, input, textarea, select { font-family: inherit; }
             <div style="font-size:11px; font-weight:bold;">前回の依頼から（押すと同じ内容が入ります）</div>
             <div id="vqHistList"></div>
         </div>
-        <div style="font-size:11px; font-weight:bold; text-align:left; margin-top:6px;">品番の候補（押すと追加）</div>
+        <div id="vqCandsLabel" style="font-size:11px; font-weight:bold; text-align:left; margin-top:6px;">品番の候補（押すと追加）</div>
         <div id="vqCands" class="vq-cands"></div>
         <div class="vq-fields">
             <label>物件名<input id="vqBukken" type="text" placeholder="例：〇〇マンション" oninput="vqManual(this)"></label>
@@ -751,7 +751,7 @@ window.addEventListener("load", () => {
 <script src="kouzoku.js?v=20261215z"></script>
 <script src="prices.js?v=20261215z"></script>
 <script src="images.js?v=20261222c"></script>
-<script src="voice.js?v=20261222k"></script>
+<script src="voice.js?v=20261223a"></script>
 <script src="extra.js?v=20261215z"></script>
 <script>
 function showCallDialog() {
