@@ -75,7 +75,7 @@
         send: function (id, subject, body) {
             var fs = boxes[id] ? boxes[id].files : [];
             var mail = 'mailto:' + email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-            if (!fs.length) { window.location.href = mail; return true; }
+            if (!fs.length) { nnOpenMail(email, subject, body); return true; }
             if (navigator.canShare && navigator.share && navigator.canShare({ files: fs })) {
                 try { navigator.clipboard && navigator.clipboard.writeText(email); } catch (e) {}
                 navigator.share({ files: fs, title: subject, text: body }).catch(function () {});

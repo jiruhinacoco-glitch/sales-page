@@ -642,7 +642,7 @@
                 '・ご要望/ご相談内容：\r\n' + said + '\r\n\r\n' +
                 '・希望納期：' + $('vqNouki').value.trim() + '\r\n\r\nよろしくお願い致します。\r\n\r\n';
             closeVoiceDialog();
-            window.location.href = 'mailto:' + email + '?subject=' + encodeURIComponent('■ご相談（音声）') + '&body=' + encodeURIComponent(body0);
+            nnOpenMail(email, '■ご相談（音声）', body0);
             return;
         }
         var lines = '';
@@ -660,6 +660,6 @@
         saveHist({ d: (now.getMonth() + 1) + '/' + now.getDate(), bukken: $('vqBukken').value.trim(),
                    items: picked.map(function (p) { return { model: p.model, qty: p.qty || '1', haiban: p.haiban ? 1 : 0 }; }) });
         closeVoiceDialog();
-        window.location.href = 'mailto:' + email + '?subject=' + encodeURIComponent('■見積依頼（音声）') + '&body=' + encodeURIComponent(body);
+        nnOpenMail(email, '■見積依頼（音声）', body);
     };
 })();

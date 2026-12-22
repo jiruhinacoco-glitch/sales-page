@@ -33,7 +33,5 @@ var templates = {
 };
 function sendMail(type) {
     var tmpl = templates[type] || { subject: type, body: '' };
-    var s = encodeURIComponent(tmpl.subject);
-    var b = encodeURIComponent(tmpl.body);
-    window.location.href = 'mailto:' + email + '?subject=' + s + '&body=' + b;
+    nnOpenMail(email, tmpl.subject, tmpl.body);
 }
