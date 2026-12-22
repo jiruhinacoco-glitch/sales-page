@@ -114,12 +114,8 @@
         window.location.href = 'mailto:' + to + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
     }
 
-    // 依頼を送る入口。どの依頼ボタンもここを通る
-    window.nnOpenMail = function (to, subject, body) {
-        closeAll();
-        var m = mode();
-        if (m === 'copy') { showCopy(to, subject, body); return; }
-        if (m === 'mail') { showToast(to, subject, body); go(to, subject, body); return; }
-        showChoose(to, subject, body);   // はじめての端末：送り方を選んでもらう（次からは選んだ方法で進む）
-    };
+    // 依頼を送る入口：メールアプリを開く（どの依頼ボタンもここを通る）
+    window.nnOpenMail = function (to, subject, body) { closeAll(); go(to, subject, body); };
+    // 本文をコピーする（Webメールなど、別のメールに貼り付けて送る人向け）。できたら true
+    window.nnCopy = copyText;
 })();

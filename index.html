@@ -464,6 +464,10 @@ button, input, textarea, select { font-family: inherit; }
             <button id="vqSend" onclick="sendVoiceQuote()" style="flex:1; background:linear-gradient(135deg, #4a6a9a, #2d4d7a); color:#fff; border:none; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer; box-shadow:0 3px 8px rgba(45,77,122,0.4);">依頼</button>
             <button onclick="closeVoiceDialog()" style="flex:1; background:#fff; color:#333; border:2px solid #999; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer;">戻る</button>
         </div>
+        <div style="margin-top:10px; text-align:left;">
+            <div style="font-size:11px; color:#c9ced6; margin-bottom:4px;">別のメール（Webメールなど）で送る場合はこちら → コピーして、メールに貼り付け</div>
+            <button id="vqCopy" onclick="copyVoiceQuote()" style="width:100%; background:#f0b429; color:#1a1d22; border:none; border-radius:8px; padding:10px 0; font-size:15px; font-weight:bold; cursor:pointer;">本文をコピー</button>
+        </div>
     </div>
 </div>
 
@@ -738,7 +742,7 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="touchfx.js?v=20261222a"></script>
-<script src="copy.js?v=20261222b"></script>
+<script src="copy.js?v=20261222c"></script>
 <script src="mail.js?v=20261222a"></script>
 <script src="photos.js?v=20261222a"></script>
 <script src="whisper.js?v=20261215z"></script>
@@ -747,7 +751,7 @@ window.addEventListener("load", () => {
 <script src="kouzoku.js?v=20261215z"></script>
 <script src="prices.js?v=20261215z"></script>
 <script src="images.js?v=20261222c"></script>
-<script src="voice.js?v=20261222i"></script>
+<script src="voice.js?v=20261222j"></script>
 <script src="extra.js?v=20261215z"></script>
 <script>
 function showCallDialog() {

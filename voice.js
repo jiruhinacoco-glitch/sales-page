@@ -443,6 +443,7 @@
         var ok = picked.length > 0 || !!$('vqText').value.trim();
         $('vqSend').disabled = !ok;
         $('vqSend').style.opacity = ok ? '1' : '0.45';
+        $('vqCopy').disabled = !ok; $('vqCopy').style.opacity = ok ? '1' : '0.45';
     }
 
     function renderPicked() {
@@ -632,6 +633,18 @@
     window.vqParse = { bukken: readBukken, nouki: readNouki, irai: readIrai, all: parseFields };
 
     // 選んだ品番と数量を入れた見積依頼メールを開く
+    var copyMode = false;
+    // 作った本文を、メールアプリで開く／コピーする
+    function deliver(subject, body) {
+        if (!copyMode) { closeVoiceDialog(); nnOpenMail(email, subject, body); return; }
+        var b = $('vqCopy');
+        nnCopy(body).then(function (ok) {
+            b.textContent = ok ? '✓ コピーしました（メールに貼り付けてください）' : 'コピーできませんでした。もう一度押してください';
+            setStatus(ok ? '本文をコピーしました。お使いのメールを開いて貼り付けてください。' : '');
+            setTimeout(function () { b.textContent = '本文をコピー'; }, 6000);
+        });
+    }
+    window.copyVoiceQuote = function () { copyMode = true; try { sendVoiceQuote(); } finally { copyMode = false; } };
     window.sendVoiceQuote = function () {
         var said = $('vqText').value.trim();
         if (!picked.length) {
@@ -641,8 +654,7 @@
                 '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼元：' + $('vqIrai').value.trim() + '\r\n\r\n' +
                 '・ご要望/ご相談内容：\r\n' + said + '\r\n\r\n' +
                 '・希望納期：' + $('vqNouki').value.trim() + '\r\n\r\nよろしくお願い致します。\r\n\r\n';
-            closeVoiceDialog();
-            nnOpenMail(email, '■ご相談（音声）', body0);
+            deliver('■ご相談（音声）', body0);
             return;
         }
         var lines = '';
@@ -659,7 +671,6 @@
         var now = new Date();
         saveHist({ d: (now.getMonth() + 1) + '/' + now.getDate(), bukken: $('vqBukken').value.trim(),
                    items: picked.map(function (p) { return { model: p.model, qty: p.qty || '1', haiban: p.haiban ? 1 : 0 }; }) });
-        closeVoiceDialog();
-        nnOpenMail(email, '■見積依頼（音声）', body);
+        deliver('■見積依頼（音声）', body);
     };
 })();
