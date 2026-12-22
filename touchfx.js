@@ -36,11 +36,28 @@
         }
         return layer;
     }
-    function place(x, y) { if (g) g.style.transform = 'translate(' + x + 'px,' + y + 'px)'; }
+    // 光の位置：キーボードが出ているあいだ、iPhone は画面を上へずらして見せる。そのとき「指の位置の数字」と
+    // 「光の入れ物の位置」の基準がずれる（光が指より上に出る）。入れ物が実際にどこにあるかを毎回測って、その分を引く。
+    var ox = 0, oy = 0;   // 指の位置の数字そのものが、見えている範囲を基準にしている機種の分の直し
+    function place(x, y) {
+        if (!g) return;
+        var L = getLayer().getBoundingClientRect();
+        g.style.transform = 'translate(' + (x - L.left + ox) + 'px,' + (y - L.top + oy) + 'px)';
+    }
+    function calib(e) {
+        ox = 0; oy = 0;
+        var vv = window.visualViewport, t = e.target;
+        if (!vv || (!vv.offsetTop && !vv.offsetLeft) || !t || !t.getBoundingClientRect) return;
+        var r = t.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+        function inside(px, py) { return px >= r.left - 2 && px <= r.right + 2 && py >= r.top - 2 && py <= r.bottom + 2; }
+        // 触った部品の枠の中に指が無く、ずれの分を足すと中に入る → 指の数字は見えている範囲が基準
+        if (!inside(x, y) && inside(x + vv.offsetLeft, y + vv.offsetTop)) { ox = vv.offsetLeft; oy = vv.offsetTop; }
+    }
     function down(e) {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (g) { var o = g; o.classList.add('out'); setTimeout(function () { o.remove(); }, 520); }
         g = document.createElement('div'); g.className = 'nn-tfx in'; gid = e.pointerId;
+        calib(e);
         place(e.clientX, e.clientY);
         getLayer().appendChild(g);
     }

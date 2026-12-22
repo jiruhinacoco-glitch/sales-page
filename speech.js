@@ -198,7 +198,7 @@
         prepare: function () { if (useW) NNWhisper.prepare().catch(function () {}); },
         isIos: ios,
         // キーボードの音声入力を使うべきか（音声の仕組みが無い／iPhoneで1回聞き取れた＝2回目からは Safari の聞き取りが文字にならない）
-        useKeyboard: function () { return (!Rec && !useW) || (ios && iosUsed && !useW); },
+        useKeyboard: function () { return (!Rec && !useW) || (ios && iosUsed && !wOk); },   // 録音方式が使える iPhone ではキーボードにしない
         // iPhone は🎤を「聞き取り用の小さなページ（mic.html）」にして、使うたびに作り直す
         useFrame: false,   // 小さなページ方式は効かなかった（WebKit 321436 の報告でも同じ）
         mountMic: mountMic,
@@ -209,6 +209,16 @@
         isBusy: function () { return busy; },
         // 聞き取りを始める。前のが残っていれば、終わるのを待ってから始める
         listen: function (o) {
+            // iPhone の2回目から：前の Safari の聞き取りがまだ終わっていなくても、ここで録音方式へ切り替える
+            if (ios && iosUsed && wOk && !useW) {
+                var prev = owner; owner = null; pending = null; busy = false;
+                clearTimeout(wd); clearTimeout(nr);
+                var oldR = R; R = null;
+                try { oldR && oldR.abort(); } catch (x) {}        // マイクを手放させる（つかんだままだと録音に音が来ない）
+                useW = true;
+                NNWhisper.prepare().catch(function () {});
+                if (prev && prev.onEnd) prev.onEnd();
+            }
             if (useW) {                           // 録音中にもう一度押されたら、録音をやめて文字にする
                 if (busy) { NNWhisper.stop(); return; }
                 begin(o); return;
