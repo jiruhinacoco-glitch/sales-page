@@ -414,6 +414,16 @@
         return '';
     }
 
+    // 品番から代表画像を探す（images.js の NN_IMAGES：製品ページURL → 画像URL）
+    function imgOf(model) {
+        var u = urlOf(model);
+        return (u && window.NN_IMAGES && NN_IMAGES[u]) || '';
+    }
+    function updImgNote() {
+        var n = $('vqImgNote');
+        if (n) n.style.display = $('vqPicked').querySelector('.vq-row-img') ? 'block' : 'none';
+    }
+
     // 依頼ボタン：品番を選んだとき、または話した内容（文字）があるときに押せる
     function updSend() {
         var ok = picked.length > 0 || !!$('vqText').value.trim();
@@ -444,12 +454,28 @@
                 lk.textContent = '製品ページ ↗';
                 (ps.parentNode ? ps : row.querySelector('.vq-row-model')).appendChild(lk);   // 定価と同じ行に並べる（行を高くしない）
             }
+            var img = imgOf(p.model);   // 代表画像（製品ページの画像。一覧にあるときだけ）
+            if (img) {
+                var ib = document.createElement('div');
+                ib.className = 'vq-row-img';
+                var im = document.createElement('img');
+                im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
+                im.onerror = function () { ib.remove(); updImgNote(); };
+                im.src = img;
+                ib.appendChild(im);
+                row.insertBefore(ib, row.querySelector('.vq-qty'));
+            }
             var q = row.querySelector('.vq-qty');
             q.value = p.qty;
             q.oninput = function () { p.qty = q.value; renderTotal(); };
             row.querySelector('.vq-del').onclick = function () { picked.splice(i, 1); renderPicked(); };
             box.appendChild(row);
         });
+        var nt = document.createElement('div');
+        nt.id = 'vqImgNote'; nt.className = 'vq-img-note';
+        nt.textContent = '※画像は製品ページからの引用のため、必ずしも当該製品と一致しない場合があります。';
+        box.appendChild(nt);
+        updImgNote();
         var tt = document.createElement('div');
         tt.id = 'vqTotal'; tt.className = 'vq-total';
         box.appendChild(tt);
@@ -609,7 +635,7 @@
         picked.forEach(function (p, i) {
             var u = urlOf(p.model);
             lines += '・製品' + (i + 1) + '：' + p.model + (p.haiban ? '（廃番・後継品のご提案希望）' : '') + '\r\n' +
-                     (u ? '　製品ページ：' + u + '\r\n' : '') +
+                     (u ? '・製品ページ：\r\n' + u + '\r\n' : '') +   // URLだけの行にする（前に全角文字が付くとリンクにならないメールソフトがある）
                      '・数量：' + (p.qty || '') + '\r\n\r\n';
         });
         var body = '株式会社ナスタ\r\n札幌支店\r\n佐野様\r\n\r\nお世話になっております。\r\n以下の内容で見積をお願いします。\r\n\r\n' +
