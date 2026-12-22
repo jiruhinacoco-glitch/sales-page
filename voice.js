@@ -551,9 +551,8 @@
         if (!window.NNSpeech) return;
         // iPhoneは途中で止めない。文字が出始めていれば待ってもらい、まだ何も出ていなければ新しく聞き直す
         if (listening && NNSpeech.usesWhisper) { NNSpeech.listen({}); return; }   // 録音中に押した：録音をやめて文字にする
-        if (listening && NNSpeech.isIos && gotText) { setStatus('話し終わると自動で止まります'); return; }
-        if (listening && NNSpeech.isIos) setMicUi(false);
-        if (listening) { setMicUi(false); NNSpeech.stop(); return; }   // 聞いている最中に押したら止める
+        if (listening && NNSpeech.isIos) setMicUi(false);   // iPhone：前の聞き取りが終わっていなくても、押したら次を始める（待たせない）
+        else if (listening) { setMicUi(false); NNSpeech.stop(); return; }   // 聞いている最中に押したら止める   // 聞いている最中に押したら止める
         if (NNSpeech.useKeyboard()) {                                    // iPhoneの2回目から：キーボードの音声入力
             var tx = $('vqText');
             if (tx.value.trim()) tx.value = tx.value.trim() + ' ';
