@@ -5,7 +5,7 @@
 (function () {
     'use strict';
     var KEY = 'nnSendMode';
-    function mode() { try { return localStorage.getItem(KEY) || 'mail'; } catch (x) { return 'mail'; } }
+    function mode() { try { return localStorage.getItem(KEY) || ''; } catch (x) { return ''; } }   // ''＝まだ選んでいない
     function setMode(m) { try { localStorage.setItem(KEY, m); } catch (x) {} }
 
     var st = document.createElement('style');
@@ -16,7 +16,7 @@
         '.nn-cp p{margin:0 0 10px;color:#c9ced6;font-size:12px;line-height:1.5;}' +
         '.nn-cp-step{border:1px solid #4a5160;border-radius:8px;padding:8px;margin-bottom:8px;}' +
         '.nn-cp-lab{font-size:11px;font-weight:bold;color:#ffd166;margin-bottom:4px;}' +
-        '.nn-cp-val{background:#14171c;border-radius:6px;padding:6px 8px;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;max-height:130px;overflow-y:auto;margin-bottom:6px;}' +
+        '.nn-cp-val{background:#14171c;border-radius:6px;padding:6px 8px;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto;margin-bottom:6px;}' +
         '.nn-cp button{font:inherit;font-weight:bold;border-radius:8px;border:0;padding:11px 8px;width:100%;cursor:pointer;}' +
         '.nn-cp-btn{background:#3a9456;color:#fff;font-size:14px;}' +
         '.nn-cp-btn.done{background:#2b5f3b;}' +
@@ -47,7 +47,7 @@
         closeAll();
         var back = el('div', 'nn-cp-back'), box = el('div', 'nn-cp');
         box.appendChild(el('h3', '', 'コピーして、メールに貼り付け'));
-        box.appendChild(el('p', '', 'いつもお使いのメール（Webメールなど）で新規メールを開き、下の内容を貼り付けて送信してください。'));
+        box.appendChild(el('p', '', 'いつもお使いのメール（Webメールなど）で新規メールを開き、下の内容を貼り付けて送信してください。本文は宛名・あいさつ文から入っています。'));
         function step(label, val, btnText) {
             var s = el('div', 'nn-cp-step');
             s.appendChild(el('div', 'nn-cp-lab', label));
@@ -75,6 +75,26 @@
         document.body.appendChild(back);
     }
 
+    function showChoose(to, subject, body) {
+        closeAll();
+        var back = el('div', 'nn-cp-back'), box = el('div', 'nn-cp');
+        box.appendChild(el('h3', '', '送り方を選んでください'));
+        box.appendChild(el('p', '', '次からは、選んだ方法で進みます（あとで変えられます）。'));
+        var a = el('button', 'nn-cp-btn', 'メールアプリで送る');
+        a.onclick = function () { setMode('mail'); closeAll(); go(to, subject, body); };
+        box.appendChild(a);
+        box.appendChild(el('p', '', 'スマホのメールアプリで会社のメールを使っている方'));
+        var b = el('button', 'nn-cp-btn', 'コピーして、メールに貼り付ける');
+        b.style.background = '#f0b429'; b.style.color = '#1a1d22';
+        b.onclick = function () { setMode('copy'); showCopy(to, subject, body); };
+        box.appendChild(b);
+        box.appendChild(el('p', '', '会社のメールをブラウザ（Webメール）で使っている方'));
+        var c = el('button', 'nn-cp-sub', '戻る'); c.onclick = closeAll;
+        box.appendChild(c);
+        back.appendChild(box);
+        document.body.appendChild(back);
+    }
+
     var toastT = null;
     function showToast(to, subject, body) {
         var t = el('div', 'nn-cp-toast');
@@ -97,8 +117,9 @@
     // 依頼を送る入口。どの依頼ボタンもここを通る
     window.nnOpenMail = function (to, subject, body) {
         closeAll();
-        if (mode() === 'copy') { showCopy(to, subject, body); return; }
-        showToast(to, subject, body);
-        go(to, subject, body);
+        var m = mode();
+        if (m === 'copy') { showCopy(to, subject, body); return; }
+        if (m === 'mail') { showToast(to, subject, body); go(to, subject, body); return; }
+        showChoose(to, subject, body);   // はじめての端末：送り方を選んでもらう（次からは選んだ方法で進む）
     };
 })();
