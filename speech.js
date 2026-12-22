@@ -86,7 +86,8 @@
     var useW = false;
     // iPhone の2回目から：Safari の聞き取りは文字にならないので、録音して端末の中で文字にする方式に切り替える。
     // 文字起こしの部品はこの時点で読み込み始めておき、2回目を押したときに待たせない。
-    function toRec() { if (ios && iosUsed && wOk && !useW) { useW = true; NNWhisper.prepare().catch(function () {}); } }
+    var AUTO_REC = false;   // 2回目から録音方式にするか。false＝2回目からはキーボードの音声入力（本人の希望）
+    function toRec() { if (AUTO_REC && ios && iosUsed && wOk && !useW) { useW = true; NNWhisper.prepare().catch(function () {}); } }
     toRec();
     function goDeaf(o) {                          // Safari が聞こえなくなった：録音方式へ切り替える
         if (!wOk || owner !== o) return;
@@ -198,7 +199,7 @@
         prepare: function () { if (useW) NNWhisper.prepare().catch(function () {}); },
         isIos: ios,
         // キーボードの音声入力を使うべきか（音声の仕組みが無い／iPhoneで1回聞き取れた＝2回目からは Safari の聞き取りが文字にならない）
-        useKeyboard: function () { return (!Rec && !useW) || (ios && iosUsed && !wOk); },   // 録音方式が使える iPhone ではキーボードにしない
+        useKeyboard: function () { return (!Rec && !useW) || (ios && iosUsed && !useW && !(AUTO_REC && wOk)); },   // 録音方式が使える iPhone ではキーボードにしない
         // iPhone は🎤を「聞き取り用の小さなページ（mic.html）」にして、使うたびに作り直す
         useFrame: false,   // 小さなページ方式は効かなかった（WebKit 321436 の報告でも同じ）
         mountMic: mountMic,
@@ -210,7 +211,7 @@
         // 聞き取りを始める。前のが残っていれば、終わるのを待ってから始める
         listen: function (o) {
             // iPhone の2回目から：前の Safari の聞き取りがまだ終わっていなくても、ここで録音方式へ切り替える
-            if (ios && iosUsed && wOk && !useW) {
+            if (AUTO_REC && ios && iosUsed && wOk && !useW) {
                 var prev = owner; owner = null; pending = null; busy = false;
                 clearTimeout(wd); clearTimeout(nr);
                 var oldR = R; R = null;
