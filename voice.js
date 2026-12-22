@@ -36,9 +36,9 @@
 
     // 数量（「3台」「2個」など）を読む。無ければ空
     function readQty(text) {
-        var re = /(\d+)\s*(台|個|セット|set|つ|枚|本|戸(?!用)|基)/ig, m, last = '';   // 「2戸用」は製品の中身なので台数にしない
+        var re = /(?:台数|数量|個数)\s*(?:は|が|を|:|：|、)?\s*(\d+)|(\d+)\s*(?:台(?!数)|個(?!数)|セット|set|つ|枚|本|戸(?!用)|基)/ig, m, last = '';   // 「2戸用」は製品の中身なので台数にしない
         var t = toHankaku(text);
-        while ((m = re.exec(t))) last = m[1];                 // 2回目に話した分を使えるよう、最後に言った数を使う
+        while ((m = re.exec(t))) last = m[1] || m[2];                 // 2回目に話した分を使えるよう、最後に言った数を使う
         return last;
     }
 
@@ -49,13 +49,13 @@
     var NOUKI_RE = /((?:来年|今年|再来年)?\d{1,2}月\d{1,2}日|(?:来年|今年|再来年)?\d{1,2}月(?:末|上旬|中旬|下旬|中|頭|初め|はじめ)|(?:来年|今年|再来年)\d{1,2}月|\d{1,2}月(?=まで|中に|頃|ごろ|くらい|$|\s|[、。,])|\d{1,2}月(末|上旬|中旬|下旬|中|頭|初め|はじめ)|\d{1,2}日|来月(末|上旬|中旬|下旬|中|頭|初め|はじめ)?|今月(末|中)?|再来月|再来週|来週(中|末)?|今週(中|末)?|年内|年明け|年度内|年度末|至急|急ぎ|なるべく早く|できるだけ早く|早めに|早急に)(まで|までに|中に|頃|ごろ|くらい)?/;
     var KEYS = [
         ['bukken', '物件名|物件|現場名|建物名|マンション名|現場'],
-        ['irai', '依頼元|依頼先|依頼主|発注元|発注者|元請け|元請|お客様名|お客様|お客さん|お客|客先|施主|業者名|会社名'],
+        ['irai', '依頼元|依頼先|依頼主|発注元|発注者|元請け|元請|元受け|元受|もとうけ|モトウケ|お客様名|お客様|お客さん|お客|客先|施主|業者名|会社名'],
         ['nouki', '希望納期|納期|納品希望日|納品希望|納品日|希望日|納品']
     ];
     var KEY_RE = new RegExp('(' + KEYS.map(function (k) { return k[1]; }).join('|') + ')(?:様|さま|さん)?\\s*(?:は|が|を|って|:|：|=|、|,)?\\s*', 'g');
     function keyKind(w) { for (var i = 0; i < KEYS.length; i++) if (new RegExp('^(?:' + KEYS[i][1] + ')$').test(w)) return KEYS[i][0]; return ''; }
     // 値の終わり：句読点・品番らしい英数字・製品の種類・台数（納期の欄だけは日付で切らない）
-    var STOP_RE = /[、。,，．\n]|[A-Za-z]{1,5}\s*-?\s*\d|宅配ボックス|宅配BOX|宅配|ポスト|インターホン|ボックス|郵便受|物干|換気|\d+\s*(?:台|個|セット|基|枚|本)/;
+    var STOP_RE = /[、。,，．\n]|台数|数量|個数|ナスタ|NASTA|Nasta|[A-Za-z]{1,5}\s*-?\s*\d|宅配ボックス|宅配BOX|宅配|ポスト|インターホン|ボックス|郵便受|物干|換気|\d+\s*(?:台|個|セット|基|枚|本)/;
     var BLD = 'マンション|ハイツ|アパート|ビル|コーポ|レジデンス|ハウス|ヒルズ|テラス|団地|荘|寮|様邸|邸|新築工事|改修工事|工事';
     var CO_SUF = '建設|工務店|建築|建工|技建|工業|設備|住宅|ホーム|ハウジング|不動産|商事|商会|興業|産業|工房|設計|管理|ビルド|建材|組';
     var CO_HEAD = '株式会社|有限会社|合同会社|\\(株\\)|\\(有\\)|㈱|㈲';
@@ -85,6 +85,10 @@
                 var nm = val.match(NOUKI_RE);
                 if (nm && nm.index > 0) val = val.slice(0, nm.index);
             }
+            if (h.kind === 'irai') {                        // 社名のあとに続けて言ったもの（「〇〇建設 インターホン」）は切る
+                var sp = val.trim().search(/\s/);
+                if (sp >= 2) val = val.trim().slice(0, sp);
+            }
             if (h.kind === 'bukken') {                      // 「〇〇マンション山田建設」：建物名の後ろが社名なら切る
                 var bm = val.match(new RegExp('^(.*?(?:' + BLD + '))(.*)$'));
                 if (bm && new RegExp('(?:' + CO_SUF + ')|^(?:' + CO_HEAD + ')').test(bm[2])) val = bm[1];
@@ -112,7 +116,9 @@
             m = rest.match(new RegExp('(?:' + CO_HEAD + ')\\s*[^\\s、。,をはがでにのと]{1,15}|[^\\s、。,をはがでにのと]{1,15}?(?:' + CO_SUF + ')(?![A-Za-z0-9])'));
             if (m) { r.irai = tidy(m[0]); rest = rest.replace(m[0], ' '); }
         }
-        r.rest = rest.replace(/\s+/g, ' ').trim();
+        // 台数の言い方（「台数3台」「数量は3」「3台」）は、品番の数字とまちがえないよう品番さがしから外す（台数は readQty が全体から読む）
+        rest = rest.replace(/(?:台数|数量|個数)\s*(?:は|が|を|:|：|、)?\s*\d+\s*(?:台|個|セット|基|つ)?|\d+\s*(?:台(?!数)|個(?!数)|セット|基)(?![A-Za-z0-9])/g, ' ');
+        r.rest = rest.replace(/[\s、。,，]+/g, ' ').trim();
         return r;
     }
     function readNouki(text) { return parseFields(text).nouki; }
@@ -289,6 +295,7 @@
         if (val) { el.classList.remove('vq-filled'); void el.offsetWidth; el.classList.add('vq-filled'); }   // 入ったことが分かるよう一瞬光らせる
     }
 
+    var lastPart = '';   // 2回目以降に話した分（追記した部分）
     function renderCandidates() {
         var box = $('vqCands');
         var text = $('vqText').value.trim();
@@ -297,15 +304,22 @@
         fillField('vqIrai', pf.irai);
         fillField('vqNouki', pf.nouki);
         var stext = pf.rest;          // 品番さがしは、物件名・依頼元・納期を外した残りで
+        // 2回目に話した分があれば、その分の品番を優先して出す（無ければ全体から）
+        if (lastPart && text.indexOf(lastPart) >= 0) {
+            var lp = parseFields(lastPart).rest;
+            if (lp && findCandidates(lp).length) stext = lp;
+        }
         box.innerHTML = '';
         updSend();
         if (!text) return;
+        var qty = readQty(text);
+        // 品番を1つ選んだあとに台数を言った：その品番の台数を合わせる（手で直した台数はそのまま）
+        if (qty && picked.length === 1 && !picked[0].manualQty && picked[0].qty !== qty) { picked[0].qty = qty; renderPicked(); }
         var list = stext ? findCandidates(stext) : [];
         if (!list.length) {
             box.innerHTML = '<div style="font-size:12px; color:#888; grid-column:1 / -1;">' + (isSoudan(stext) ? 'ご要望・ご相談として承ります。' : '品番の候補はありません。') + 'このまま「依頼」を押すと、話した内容をそのままメールに入れます。</div>';
             return;
         }
-        var qty = readQty(stext);
         list.forEach(function (c) {
             var b = document.createElement('button');
             b.type = 'button';
@@ -467,7 +481,7 @@
             }
             var q = row.querySelector('.vq-qty');
             q.value = p.qty;
-            q.oninput = function () { p.qty = q.value; renderTotal(); };
+            q.oninput = function () { p.qty = q.value; p.manualQty = true; renderTotal(); };
             row.querySelector('.vq-del').onclick = function () { picked.splice(i, 1); renderPicked(); };
             box.appendChild(row);
         });
@@ -513,7 +527,7 @@
         frameMic = NNSpeech.mountMic($('vqMicWrap'), {
             id: 'vq', height: '48px', label: '押して話す',
             onStart: function () { my = ++sess; base = $('vqText').value.trim(); errMsg = ''; setMicUi(true); },
-            onText: function (t) { if (my !== sess) return; $('vqText').value = (base ? base + ' ' : '') + t; renderCandidates(); },
+            onText: function (t) { if (my !== sess) return; $('vqText').value = (base ? base + ' ' : '') + t; lastPart = base ? t : ''; renderCandidates(); },
             onError: function (code) {
                 if (my !== sess) return;
                 errMsg = (code === 'not-allowed' || code === 'service-not-allowed')
@@ -557,6 +571,7 @@
                 if (my !== sess) return;
                 gotText = true;
                 $('vqText').value = (base ? base + ' ' : '') + fixHeard(t);
+                lastPart = base ? fixHeard(t) : '';
                 renderCandidates();
             },
             onError: function (code) {
@@ -606,7 +621,7 @@
         $('voiceDialog').style.display = 'none';
     };
     window.vqMic = startListen;
-    window.vqTyped = renderCandidates;
+    window.vqTyped = function () { lastPart = ''; renderCandidates(); };   // 手で書き換えたら全体から探す
     // 手で書き換えた欄は、そのあと話しても上書きしない
     window.vqManual = function (el) { el.dataset.manual = el.value ? '1' : ''; };
     // ほかの画面（後継品を調べる）から品番を足して、見積の画面を開く
