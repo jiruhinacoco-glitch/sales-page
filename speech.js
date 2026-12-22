@@ -13,7 +13,10 @@
     // そのため iPhone は、1回使ったら（または文字が来なければ）キーボードの音声入力に切り替える。
     var ua = navigator.userAgent;
     var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    // 1回聞き取れたら、このタブを閉じるまで覚えておく（ページを開き直しても Safari の聞き取りは戻らないため）
     var iosUsed = false;
+    try { iosUsed = sessionStorage.getItem('nnIosUsed') === '1'; } catch (x) {}
+    function markUsed() { if (!ios || iosUsed) return; iosUsed = true; try { sessionStorage.setItem('nnIosUsed', '1'); } catch (x) {} }
 
     function make() {
         var me = R = new Rec();
@@ -25,6 +28,7 @@
             if (!owner) return;
             clearTimeout(nr);
             heard = true;
+            markUsed();
             var t = '', fin = false;
             for (var i = 0; i < e.results.length; i++) {
                 t += e.results[i][0].transcript;
@@ -188,8 +192,8 @@
         get usesWhisper() { return useW; },
         prepare: function () { if (useW) NNWhisper.prepare().catch(function () {}); },
         isIos: ios,
-        // キーボードの音声入力を使うべきか（音声の仕組みが無い／iPhoneで1回使った）
-        useKeyboard: function () { return !Rec && !useW; },
+        // キーボードの音声入力を使うべきか（音声の仕組みが無い／iPhoneで1回聞き取れた＝2回目からは Safari の聞き取りが文字にならない）
+        useKeyboard: function () { return (!Rec && !useW) || (ios && iosUsed && !useW); },
         // iPhone は🎤を「聞き取り用の小さなページ（mic.html）」にして、使うたびに作り直す
         useFrame: false,   // 小さなページ方式は効かなかった（WebKit 321436 の報告でも同じ）
         mountMic: mountMic,

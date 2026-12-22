@@ -36,8 +36,10 @@
 
     // 数量（「3台」「2個」など）を読む。無ければ空
     function readQty(text) {
-        var m = toHankaku(text).match(/(\d+)\s*(台|個|セット|set|つ|枚|本|戸(?!用)|基)/i);   // 「2戸用」は製品の中身なので台数にしない
-        return m ? m[1] : '';
+        var re = /(\d+)\s*(台|個|セット|set|つ|枚|本|戸(?!用)|基)/ig, m, last = '';   // 「2戸用」は製品の中身なので台数にしない
+        var t = toHankaku(text);
+        while ((m = re.exec(t))) last = m[1];                 // 2回目に話した分を使えるよう、最後に言った数を使う
+        return last;
     }
 
     // 希望納期（「来月末」「12月20日まで」「至急」など）を読む。無ければ空
@@ -53,6 +55,16 @@
         if (m) return m[1];
         m = t.match(/([^\s、。,をはがでにのと]{1,20}?(?:マンション|ハイツ|アパート|ビル|コーポ|レジデンス|ハウス|団地|荘|寮|様邸|邸))/);
         return m ? m[1] : '';
+    }
+
+    // 依頼先様（「依頼先は〇〇建設」「〇〇工務店さんから」など）を読む。無ければ空
+    var CO_RE = /(?:株式会社|有限会社|\(株\)|（株）|㈱|\(有\)|（有）|㈲)\s*[^\s、。,をはがでにのと]{1,15}|[^\s、。,をはがでにのと]{1,15}?(?:建設|工務店|建築|建工|技建|工業|設備|住宅|ホーム|ハウジング|不動産|商事|商会|興業|産業|組|工房|設計|管理|ビルド)/;
+    function readIrai(text) {
+        var t = toHankaku(text);
+        var m = t.match(/(?:依頼先|依頼元|発注先|発注元|お客様|お客さん|客先|施主)(?:様|さま|さん)?(?:は|が|:|：)\s*([^\s、。,]+?)(?:さん|様|さま)?(?:で|の|から|、|。|\s|です|$)/);
+        if (m) return m[1];
+        m = t.match(CO_RE);
+        return m ? m[0].trim().replace(/(?:さん|様|さま|から|より|です|で|の)+$/, '') : '';
     }
 
     // 製品名を、話した言葉と比べる単語に分ける（3文字以上）
@@ -228,6 +240,7 @@
         var text = $('vqText').value.trim();
         fillField('vqBukken', readBukken(text));
         fillField('vqNouki', readNouki(text));
+        fillField('vqIrai', readIrai(text));
         box.innerHTML = '';
         updSend();
         if (!text) return;
@@ -396,7 +409,8 @@
         listening = on;
         if (!frameMic) {
             $('vqMic').classList.toggle('vq-on', on);
-            $('vqMicLabel').textContent = on ? (window.NNSpeech && NNSpeech.isIos && !NNSpeech.usesWhisper ? '聞いています（話し終わると止まる）' : '聞いています（押すと止まる）') : '押して話す';
+            $('vqMicLabel').textContent = on ? (window.NNSpeech && NNSpeech.isIos && !NNSpeech.usesWhisper ? '聞いています（話し終わると止まる）' : '聞いています（押すと止まる）')
+                : (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard() ? 'もう一度話す（キーボードの🎤）' : '押して話す');
         }
         if (msg) setStatus(msg);
         else if (on) setStatus('聞いています…');
@@ -436,7 +450,7 @@
                  [/茄子(?:田|た)/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
     function fixHeard(t) { HEARD.forEach(function (h) { t = t.replace(h[0], h[1]); }); return t; }
     var gotText = false;
-    var KB_MSG = 'キーボードの🎤（右下）を押して話してください。話し終わったら、キーボードの外を押します。';
+    var KB_MSG = '2回目からは、開いたキーボードの🎤（右下）を押して話してください。話し終わったら、キーボードの外を押します。';
     function startListen() {
         if (!window.NNSpeech) return;
         // iPhoneは途中で止めない。文字が出始めていれば待ってもらい、まだ何も出ていなければ新しく聞き直す
@@ -488,7 +502,7 @@
     window.showVoiceDialog = function (keepPicked) {
         if (keepPicked !== true) picked = [];
         $('vqText').value = '';
-        ['vqBukken', 'vqNouki'].forEach(function (id) { $(id).value = ''; $(id).dataset.manual = ''; });
+        ['vqBukken', 'vqIrai', 'vqNouki'].forEach(function (id) { $(id).value = ''; $(id).dataset.manual = ''; });
         $('vqCands').innerHTML = '';
         renderPicked();
         stopMic();
@@ -496,11 +510,13 @@
         if (window.NNSpeech && NNSpeech.usesWhisper) NNSpeech.prepare();   // iPhone：開いた時点で文字起こしの部品を読み込み始める
         if (Rec || (window.NNSpeech && NNSpeech.usesWhisper)) {
             $('vqMicWrap').style.display = 'block';
-            setStatus('例：「ポストの KS-MB301S を 3台」');
+            setStatus('例：「ポストの KS-MB301S を3台、依頼先は〇〇建設」');
         } else {
             $('vqMicWrap').style.display = 'none';
             setStatus('このブラウザでは音声が使えません。下の欄に品番を入力してください。');
         }
+        setMicUi(false);
+        if (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard()) setStatus('「もう一度話す」を押すと、キーボードの🎤で話せます');
         $('voiceDialog').style.display = 'flex';
     };
     window.closeVoiceDialog = function () {
@@ -517,7 +533,7 @@
         showVoiceDialog(true);
         addPicked(model, '1', 0);
     };
-    window.vqParse = { bukken: readBukken, nouki: readNouki };
+    window.vqParse = { bukken: readBukken, nouki: readNouki, irai: readIrai };
 
     // 選んだ品番と数量を入れた見積依頼メールを開く
     window.sendVoiceQuote = function () {
@@ -526,7 +542,7 @@
             // 品番を選んでいない：話した内容（要望・相談）をそのままメールに入れる
             if (!said) return;
             var body0 = '株式会社ナスタ\r\n札幌支店\r\n佐野様\r\n\r\nお世話になっております。\r\n以下の内容でご相談させてください。\r\n\r\n' +
-                '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼先様：\r\n\r\n' +
+                '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼先様：' + $('vqIrai').value.trim() + '\r\n\r\n' +
                 '・ご要望/ご相談内容：\r\n' + said + '\r\n\r\n' +
                 '・希望納期：' + $('vqNouki').value.trim() + '\r\n\r\nよろしくお願い致します。\r\n\r\n';
             closeVoiceDialog();
@@ -535,11 +551,13 @@
         }
         var lines = '';
         picked.forEach(function (p, i) {
+            var u = urlOf(p.model);
             lines += '・製品' + (i + 1) + '：' + p.model + (p.haiban ? '（廃番・後継品のご提案希望）' : '') + '\r\n' +
+                     (u ? '　製品ページ：' + u + '\r\n' : '') +
                      '・数量：' + (p.qty || '') + '\r\n\r\n';
         });
         var body = '株式会社ナスタ\r\n札幌支店\r\n佐野様\r\n\r\nお世話になっております。\r\n以下の内容で見積をお願いします。\r\n\r\n' +
-            '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼先様：\r\n\r\n' + lines +
+            '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼先様：' + $('vqIrai').value.trim() + '\r\n\r\n' + lines +
             '・希望納期：' + $('vqNouki').value.trim() + '\r\n・相談/質問事項：\r\n\r\n' +
             '（音声入力の内容：' + $('vqText').value.trim() + '）\r\n\r\nよろしくお願い致します。\r\n\r\n';
         var now = new Date();
