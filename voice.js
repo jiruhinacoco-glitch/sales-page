@@ -506,7 +506,7 @@
         if (!frameMic) {
             $('vqMic').classList.toggle('vq-on', on);
             $('vqMicLabel').textContent = on ? (window.NNSpeech && NNSpeech.isIos && !NNSpeech.usesWhisper ? '聞いています（話し終わると止まる）' : '聞いています（押すと止まる）')
-                : (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard() ? 'もう一度話す（キーボードの🎤）' : '押して話す');
+                : (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard() ? 'もう一度話す（キーボード右下のマイクボタン）' : '押して話す');
         }
         if (msg) setStatus(msg);
         else if (on) setStatus('聞いています…');
@@ -546,7 +546,7 @@
                  [/茄子(?:田|た)/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
     function fixHeard(t) { HEARD.forEach(function (h) { t = t.replace(h[0], h[1]); }); return t; }
     var gotText = false;
-    var KB_MSG = 'キーボードの🎤（右下）を押して話してください。話し終わったら、キーボードの外を押します。';
+    var KB_MSG = 'キーボード右下のマイクボタンを押して話してください。話し終わったら、キーボードの外を押します。';
     function startListen() {
         if (!window.NNSpeech) return;
         // iPhoneは途中で止めない。文字が出始めていれば待ってもらい、まだ何も出ていなければ新しく聞き直す
@@ -612,7 +612,7 @@
             setStatus('このブラウザでは音声が使えません。下の欄に品番を入力してください。');
         }
         setMicUi(false);
-        if (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard()) setStatus('「もう一度話す」を押すと、キーボードの🎤で話せます');
+        if (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard()) setStatus('「もう一度話す」を押し、キーボード右下のマイクボタンで話してください');
         $('voiceDialog').style.display = 'flex';
     };
     window.closeVoiceDialog = function () {
