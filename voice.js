@@ -42,30 +42,82 @@
         return last;
     }
 
-    // 希望納期（「来月末」「12月20日まで」「至急」など）を読む。無ければ空
-    var NOUKI_RE = /(\d{1,2}月\d{1,2}日|\d{1,2}月(末|中|上旬|中旬|下旬)|来月(末|中|上旬|中旬|下旬)?|今月(末|中)?|再来週|来週(中|末)?|今週(中|末)?|年内|年度内|至急|急ぎ|なるべく早く|できるだけ早く)(まで|までに|中に)?/;
-    function readNouki(text) {
-        var m = toHankaku(text).match(NOUKI_RE);
-        return m ? m[0] : '';
+    // ---------- 物件名・依頼元・希望納期を、話した内容から欄ごとに取り出す ----------
+    // まず「物件名は〜」「依頼元は〜」「納期は〜」の言い方を見て、その後ろを次の区切りまで取る（いちばん確実）。
+    // 言い方が無い欄だけ、「〜マンション」「〜建設」「来月末」などの形から探す。
+    // 取り出した部分は品番さがしから外す（「第2マンション」の2を台数にしない、社名を製品名と取りちがえない）。
+    var NOUKI_RE = /((?:来年|今年|再来年)?\d{1,2}月\d{1,2}日|(?:来年|今年|再来年)?\d{1,2}月(?:末|上旬|中旬|下旬|中|頭|初め|はじめ)|(?:来年|今年|再来年)\d{1,2}月|\d{1,2}月(?=まで|中に|頃|ごろ|くらい|$|\s|[、。,])|\d{1,2}月(末|上旬|中旬|下旬|中|頭|初め|はじめ)|\d{1,2}日|来月(末|上旬|中旬|下旬|中|頭|初め|はじめ)?|今月(末|中)?|再来月|再来週|来週(中|末)?|今週(中|末)?|年内|年明け|年度内|年度末|至急|急ぎ|なるべく早く|できるだけ早く|早めに|早急に)(まで|までに|中に|頃|ごろ|くらい)?/;
+    var KEYS = [
+        ['bukken', '物件名|物件|現場名|建物名|マンション名|現場'],
+        ['irai', '依頼元|依頼先|依頼主|発注元|発注者|元請け|元請|お客様名|お客様|お客さん|お客|客先|施主|業者名|会社名'],
+        ['nouki', '希望納期|納期|納品希望日|納品希望|納品日|希望日|納品']
+    ];
+    var KEY_RE = new RegExp('(' + KEYS.map(function (k) { return k[1]; }).join('|') + ')(?:様|さま|さん)?\\s*(?:は|が|を|って|:|：|=|、|,)?\\s*', 'g');
+    function keyKind(w) { for (var i = 0; i < KEYS.length; i++) if (new RegExp('^(?:' + KEYS[i][1] + ')$').test(w)) return KEYS[i][0]; return ''; }
+    // 値の終わり：句読点・品番らしい英数字・製品の種類・台数（納期の欄だけは日付で切らない）
+    var STOP_RE = /[、。,，．\n]|[A-Za-z]{1,5}\s*-?\s*\d|宅配ボックス|宅配BOX|宅配|ポスト|インターホン|ボックス|郵便受|物干|換気|\d+\s*(?:台|個|セット|基|枚|本)/;
+    var BLD = 'マンション|ハイツ|アパート|ビル|コーポ|レジデンス|ハウス|ヒルズ|テラス|団地|荘|寮|様邸|邸|新築工事|改修工事|工事';
+    var CO_SUF = '建設|工務店|建築|建工|技建|工業|設備|住宅|ホーム|ハウジング|不動産|商事|商会|興業|産業|工房|設計|管理|ビルド|建材|組';
+    var CO_HEAD = '株式会社|有限会社|合同会社|\\(株\\)|\\(有\\)|㈱|㈲';
+    function tidy(s) {
+        return s.replace(/^[\s:：、,は]+/, '')
+                .replace(/\s*(?:で(?:お願い(?:します|致します|いたします)?)?|です|でお願いします|さん|様|さま|から|より|の現場|の物件|の|に|ね|よ|宛て?)+\s*$/, '')
+                .replace(/\s+/g, ' ').trim();
     }
-    // 物件名（「物件名は◯◯」「◯◯マンション」「◯◯様邸」など）を読む。無ければ空
-    function readBukken(text) {
-        var t = toHankaku(text);
-        var m = t.match(/(?:物件名?|現場名?)(?:は|が|:|：)\s*([^\s、。,]+?)(?:で|の|、|。|\s|です|$)/);
-        if (m) return m[1];
-        m = t.match(/([^\s、。,をはがでにのと]{1,20}?(?:マンション|ハイツ|アパート|ビル|コーポ|レジデンス|ハウス|団地|荘|寮|様邸|邸))/);
-        return m ? m[1] : '';
+    function parseFields(text) {
+        var t = toHankaku(text).replace(/（/g, '(').replace(/）/g, ')');
+        var r = { bukken: '', irai: '', nouki: '', rest: t };
+        var hits = [], m;
+        KEY_RE.lastIndex = 0;
+        while ((m = KEY_RE.exec(t))) {
+            // 「現場」は「現場調査」「現場の写真」など別の意味のときは見ない
+            if (m[1] === '現場' && /^(?:調査|写真|確認|で|に|を|の)/.test(t.slice(m.index + m[0].length))) continue;
+            hits.push({ kind: keyKind(m[1]), s: m.index, v: m.index + m[0].length });
+        }
+        var cut = [];   // 品番さがしから外す範囲
+        hits.forEach(function (h, i) {
+            var end = i + 1 < hits.length ? hits[i + 1].s : t.length;
+            var val = t.slice(h.v, end);
+            var sm = val.match(STOP_RE);
+            if (sm && sm.index > 0) val = val.slice(0, sm.index);
+            else if (sm && sm.index === 0) val = '';
+            if (h.kind !== 'nouki') {                       // 物件名・依頼元のあとに続けて言った納期は切る
+                var nm = val.match(NOUKI_RE);
+                if (nm && nm.index > 0) val = val.slice(0, nm.index);
+            }
+            if (h.kind === 'bukken') {                      // 「〇〇マンション山田建設」：建物名の後ろが社名なら切る
+                var bm = val.match(new RegExp('^(.*?(?:' + BLD + '))(.*)$'));
+                if (bm && new RegExp('(?:' + CO_SUF + ')|^(?:' + CO_HEAD + ')').test(bm[2])) val = bm[1];
+            }
+            if (h.kind === 'nouki') {
+                var nk = val.match(NOUKI_RE);
+                if (nk) val = val.slice(0, nk.index + nk[0].length);
+            }
+            cut.push([h.s, h.v + val.length]);             // 言い方＋値を、品番さがしから外す
+            val = h.kind === 'nouki' ? val.replace(/^[\s:：、,は]+/, '').replace(/\s*(?:でお願い(?:します|致します|いたします)?|です)$/, '').replace(/([^ま])で$/, '$1').trim() : tidy(val);   // 納期は「まで」を残す
+            if (val && !r[h.kind]) r[h.kind] = val;
+        });
+        // 言い方が無かった欄は、形から探す
+        var rest = t;
+        cut.sort(function (a, b) { return b[0] - a[0]; }).forEach(function (c) { rest = rest.slice(0, c[0]) + ' ' + rest.slice(c[1]); });
+        if (!r.nouki) {
+            m = rest.match(NOUKI_RE);
+            if (m) { r.nouki = m[0]; rest = rest.replace(m[0], ' '); }
+        }
+        if (!r.bukken) {
+            m = rest.match(new RegExp('([^\\s、。,をはがでにのとへも]{1,20}?(?:' + BLD + '))'));
+            if (m && !/^(?:宅配|ナスタ)/.test(m[1])) { r.bukken = tidy(m[1]); rest = rest.replace(m[1], ' '); }
+        }
+        if (!r.irai) {
+            m = rest.match(new RegExp('(?:' + CO_HEAD + ')\\s*[^\\s、。,をはがでにのと]{1,15}|[^\\s、。,をはがでにのと]{1,15}?(?:' + CO_SUF + ')(?![A-Za-z0-9])'));
+            if (m) { r.irai = tidy(m[0]); rest = rest.replace(m[0], ' '); }
+        }
+        r.rest = rest.replace(/\s+/g, ' ').trim();
+        return r;
     }
-
-    // 依頼先様（「依頼先は〇〇建設」「〇〇工務店さんから」など）を読む。無ければ空
-    var CO_RE = /(?:株式会社|有限会社|\(株\)|（株）|㈱|\(有\)|（有）|㈲)\s*[^\s、。,をはがでにのと]{1,15}|[^\s、。,をはがでにのと]{1,15}?(?:建設|工務店|建築|建工|技建|工業|設備|住宅|ホーム|ハウジング|不動産|商事|商会|興業|産業|組|工房|設計|管理|ビルド)/;
-    function readIrai(text) {
-        var t = toHankaku(text);
-        var m = t.match(/(?:依頼先|依頼元|発注先|発注元|お客様|お客さん|客先|施主)(?:様|さま|さん)?(?:は|が|:|：)\s*([^\s、。,]+?)(?:さん|様|さま)?(?:で|の|から|、|。|\s|です|$)/);
-        if (m) return m[1];
-        m = t.match(CO_RE);
-        return m ? m[0].trim().replace(/(?:さん|様|さま|から|より|です|で|の)+$/, '') : '';
-    }
+    function readNouki(text) { return parseFields(text).nouki; }
+    function readBukken(text) { return parseFields(text).bukken; }
+    function readIrai(text) { return parseFields(text).irai; }
 
     // 製品名を、話した言葉と比べる単語に分ける（3文字以上）
     var NAME_WORDS = {};
@@ -232,24 +284,28 @@
     function fillField(id, val) {
         var el = $(id);
         if (el.dataset.manual === '1') return;
+        if (el.value === val) return;
         el.value = val;
+        if (val) { el.classList.remove('vq-filled'); void el.offsetWidth; el.classList.add('vq-filled'); }   // 入ったことが分かるよう一瞬光らせる
     }
 
     function renderCandidates() {
         var box = $('vqCands');
         var text = $('vqText').value.trim();
-        fillField('vqBukken', readBukken(text));
-        fillField('vqNouki', readNouki(text));
-        fillField('vqIrai', readIrai(text));
+        var pf = parseFields(text);
+        fillField('vqBukken', pf.bukken);
+        fillField('vqIrai', pf.irai);
+        fillField('vqNouki', pf.nouki);
+        var stext = pf.rest;          // 品番さがしは、物件名・依頼元・納期を外した残りで
         box.innerHTML = '';
         updSend();
         if (!text) return;
-        var list = findCandidates(text);
+        var list = stext ? findCandidates(stext) : [];
         if (!list.length) {
-            box.innerHTML = '<div style="font-size:12px; color:#888; grid-column:1 / -1;">' + (isSoudan(text) ? 'ご要望・ご相談として承ります。' : '品番の候補はありません。') + 'このまま「依頼」を押すと、話した内容をそのままメールに入れます。</div>';
+            box.innerHTML = '<div style="font-size:12px; color:#888; grid-column:1 / -1;">' + (isSoudan(stext) ? 'ご要望・ご相談として承ります。' : '品番の候補はありません。') + 'このまま「依頼」を押すと、話した内容をそのままメールに入れます。</div>';
             return;
         }
-        var qty = readQty(text);
+        var qty = readQty(stext);
         list.forEach(function (c) {
             var b = document.createElement('button');
             b.type = 'button';
@@ -510,7 +566,7 @@
         if (window.NNSpeech && NNSpeech.usesWhisper) NNSpeech.prepare();   // iPhone：開いた時点で文字起こしの部品を読み込み始める
         if (Rec || (window.NNSpeech && NNSpeech.usesWhisper)) {
             $('vqMicWrap').style.display = 'block';
-            setStatus('例：「ポストの KS-MB301S を3台、依頼先は〇〇建設」');
+            setStatus('例：「KS-MB301Sを3台、物件名は〇〇マンション、依頼元は〇〇建設、納期は来月末」');
         } else {
             $('vqMicWrap').style.display = 'none';
             setStatus('このブラウザでは音声が使えません。下の欄に品番を入力してください。');
@@ -533,7 +589,7 @@
         showVoiceDialog(true);
         addPicked(model, '1', 0);
     };
-    window.vqParse = { bukken: readBukken, nouki: readNouki, irai: readIrai };
+    window.vqParse = { bukken: readBukken, nouki: readNouki, irai: readIrai, all: parseFields };
 
     // 選んだ品番と数量を入れた見積依頼メールを開く
     window.sendVoiceQuote = function () {
@@ -542,7 +598,7 @@
             // 品番を選んでいない：話した内容（要望・相談）をそのままメールに入れる
             if (!said) return;
             var body0 = '株式会社ナスタ\r\n札幌支店\r\n佐野様\r\n\r\nお世話になっております。\r\n以下の内容でご相談させてください。\r\n\r\n' +
-                '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼先様：' + $('vqIrai').value.trim() + '\r\n\r\n' +
+                '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼元：' + $('vqIrai').value.trim() + '\r\n\r\n' +
                 '・ご要望/ご相談内容：\r\n' + said + '\r\n\r\n' +
                 '・希望納期：' + $('vqNouki').value.trim() + '\r\n\r\nよろしくお願い致します。\r\n\r\n';
             closeVoiceDialog();
@@ -557,7 +613,7 @@
                      '・数量：' + (p.qty || '') + '\r\n\r\n';
         });
         var body = '株式会社ナスタ\r\n札幌支店\r\n佐野様\r\n\r\nお世話になっております。\r\n以下の内容で見積をお願いします。\r\n\r\n' +
-            '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼先様：' + $('vqIrai').value.trim() + '\r\n\r\n' + lines +
+            '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼元：' + $('vqIrai').value.trim() + '\r\n\r\n' + lines +
             '・希望納期：' + $('vqNouki').value.trim() + '\r\n・相談/質問事項：\r\n\r\n' +
             '（音声入力の内容：' + $('vqText').value.trim() + '）\r\n\r\nよろしくお願い致します。\r\n\r\n';
         var now = new Date();

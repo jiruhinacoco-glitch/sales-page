@@ -110,6 +110,8 @@ body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-
 .req-btn-wide { grid-column: 1 / -1; justify-content: center; }
 .a2hs-btn { display: block; width: 100%; margin-top: 8px; background: transparent; color: #d6dbe2; border: 1px dashed rgba(255,255,255,0.5); border-radius: 8px; padding: 7px 0; font-size: 12px; font-family: inherit; cursor: pointer; }
 .vq-fields { display: flex; gap: 6px; margin-top: 6px; }
+.vq-fields input.vq-filled { animation: vqFill 1.2s ease-out; }
+@keyframes vqFill { 0% { box-shadow: 0 0 0 3px #3fae5a; border-color: #3fae5a; } 100% { box-shadow: 0 0 0 0 rgba(63,174,90,0); } }
 .vq-fields label { flex: 1; font-size: 11px; font-weight: bold; text-align: left; display: flex; flex-direction: column; }
 .vq-fields input, .dlg-input { width: 100%; border: 1px solid #bbb; border-radius: 6px; padding: 5px 7px; font-size: 14px; font-family: inherit; font-weight: normal; }
 /* 後継品・修理相談・ホーム画面に追加のダイアログ */
@@ -435,7 +437,7 @@ button, input, textarea, select { font-family: inherit; }
                 <button id="vqMic" class="vq-mic" type="button" onclick="vqMic()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><span id="vqMicLabel">押して話す</span></button>
             </div>
         </div>
-        <textarea id="vqText" class="vq-text" rows="2" placeholder="話した内容がここに出ます（手で直せます）" oninput="vqTyped()"></textarea>
+        <textarea id="vqText" class="vq-text" rows="2" placeholder="話した内容がここに出ます（手で直せます）。物件名・依頼元・希望納期は下の欄に自動で入ります" oninput="vqTyped()"></textarea>
         <div id="vqPickedWrap" style="display:none; margin-top:6px; text-align:left;">
             <div style="font-size:11px; font-weight:bold;">見積をお願いする品番</div>
             <div id="vqPicked"></div>
@@ -448,7 +450,7 @@ button, input, textarea, select { font-family: inherit; }
         <div id="vqCands" class="vq-cands"></div>
         <div class="vq-fields">
             <label>物件名<input id="vqBukken" type="text" placeholder="例：〇〇マンション" oninput="vqManual(this)"></label>
-            <label>依頼先様<input id="vqIrai" type="text" placeholder="例：〇〇建設" oninput="vqManual(this)"></label>
+            <label>依頼元<input id="vqIrai" type="text" placeholder="例：〇〇建設" oninput="vqManual(this)"></label>
             <label>希望納期<input id="vqNouki" type="text" placeholder="例：来月末" oninput="vqManual(this)"></label>
         </div>
         <div style="display:flex; gap:12px; justify-content:center; margin-top:14px;" class="vq-btns">
@@ -736,7 +738,7 @@ window.addEventListener("load", () => {
 <script src="hinban.js?v=20261215z"></script>
 <script src="kouzoku.js?v=20261215z"></script>
 <script src="prices.js?v=20261215z"></script>
-<script src="voice.js?v=20261222a"></script>
+<script src="voice.js?v=20261222b"></script>
 <script src="extra.js?v=20261215z"></script>
 <script>
 function showCallDialog() {
