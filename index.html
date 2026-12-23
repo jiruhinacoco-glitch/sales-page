@@ -473,8 +473,11 @@ button, input, textarea, select { font-family: inherit; }
             <button onclick="closeVoiceDialog()" style="flex:1; background:#fff; color:#333; border:2px solid #999; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer;">戻る</button>
         </div>
         <div style="margin-top:10px; text-align:left;">
-            <div style="font-size:11px; color:#c9ced6; margin-bottom:4px;">貴社専用メール（Webメールなど）で送る場合はこちら → コピーして、メールに貼り付け</div>
-            <button id="vqCopy" onclick="copyVoiceQuote()" style="width:100%; background:#f0b429; color:#1a1d22; border:none; border-radius:8px; padding:10px 0; font-size:15px; font-weight:bold; cursor:pointer;">本文をコピー</button>
+            <div style="font-size:11px; color:#c9ced6; margin-bottom:4px;">メールアプリを使わない場合はこちら（ショートメッセージ／コピーして貴社専用メールに貼り付け）</div>
+            <div style="display:flex; gap:8px;">
+                <button id="vqSms" onclick="smsVoiceQuote()" style="flex:1; background:#2a95a3; color:#fff; border:none; border-radius:8px; padding:10px 0; font-size:14px; font-weight:bold; cursor:pointer;">ショートメッセージで送る</button>
+                <button id="vqCopy" onclick="copyVoiceQuote()" style="flex:1; background:#f0b429; color:#1a1d22; border:none; border-radius:8px; padding:10px 0; font-size:14px; font-weight:bold; cursor:pointer;">本文をコピー</button>
+            </div>
         </div>
     </div>
 </div>
@@ -569,6 +572,7 @@ const COL = {
   staff: "担当者",
   tel: "会社TEL",
   mail: "アドレス",
+  sms: "携帯",        // 担当者の携帯番号（ショートメッセージの宛先。列が無ければ宛先は空欄で開く）
   img1: "①画像", link1: "①リンク",
   img2: "②画像", link2: "②リンク",
   img3: "③画像", link3: "③リンク",
@@ -643,6 +647,7 @@ function setStaff(rec) {
     // メールアドレスは画面に出さない（送り先としてだけ使う）
     if (window.__setStaffMail) window.__setStaffMail(rec[COL.mail]);
   }
+  if (rec[COL.sms] && window.__setStaffSms) window.__setStaffSms(rec[COL.sms]);
 }
 
 // メイン処理
@@ -751,15 +756,15 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="touchfx.js?v=20261222a"></script>
-<script src="copy.js?v=20261223a"></script>
-<script src="mail.js?v=20261223a"></script>
+<script src="copy.js?v=20261223b"></script>
+<script src="mail.js?v=20261223b"></script>
 <script src="photos.js?v=20261223a"></script>
 <script src="speech.js?v=20261223a"></script>
 <script src="hinban.js?v=20261215z"></script>
 <script src="kouzoku.js?v=20261215z"></script>
 <script src="prices.js?v=20261215z"></script>
 <script src="images.js?v=20261222c"></script>
-<script src="voice.js?v=20261223h"></script>
+<script src="voice.js?v=20261223i"></script>
 <script src="extra.js?v=20261223a"></script>
 <script>
 function showCallDialog() {

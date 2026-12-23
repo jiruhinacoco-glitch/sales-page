@@ -20,6 +20,13 @@ window.__setStaffTel = function (t) {
         if (!d.children.length && /^Tel[:：]/.test(d.textContent)) d.textContent = 'Tel:' + t;
     });
 };
+// ショートメッセージの宛先（担当者の携帯番号。スプレッドシートの「携帯」列）
+var staffSms = '';
+window.__setStaffSms = function (t) {
+    var num = String(t || '').replace(/[^0-9+]/g, '');
+    if (num.length >= 10) staffSms = num;
+};
+window.nnSmsTo = function () { return staffSms; };
 // メール本文の宛名（「〇〇様」）。担当者の名字に差し替える
 var staffSei = '';
 window.__setStaffName = function (n) {
