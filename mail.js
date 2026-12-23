@@ -1,6 +1,34 @@
 var u = 'k-sano';
 var d = 'nasta.co.jp';
 var email = u + '@' + d;
+// ---------- 担当者の切り替え（スプレッドシートの 担当者・会社TEL・アドレス を受け取る） ----------
+// 宛先のアドレス
+window.__setStaffMail = function (m) {
+    m = String(m || '').trim();
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) email = m;
+};
+// 在庫確認の電話番号
+window.__setStaffTel = function (t) {
+    t = String(t || '').trim();
+    var num = t.replace(/[^0-9+]/g, '');
+    if (num.length < 9) return;
+    var dlg = document.getElementById('callDialog');
+    if (!dlg) return;
+    var a = dlg.querySelector('a[href^="tel:"]');
+    if (a) a.setAttribute('href', 'tel:' + num);
+    Array.prototype.forEach.call(dlg.querySelectorAll('div'), function (d) {
+        if (!d.children.length && /^Tel[:：]/.test(d.textContent)) d.textContent = 'Tel:' + t;
+    });
+};
+// メール本文の宛名（「〇〇様」）。担当者の名字に差し替える
+var staffSei = '';
+window.__setStaffName = function (n) {
+    var s = String(n || '').trim().split(/[\s　]+/)[0];
+    if (s) staffSei = s;
+};
+window.nnStaffBody = function (b) {
+    return staffSei ? String(b).replace(/佐野様/g, staffSei + '様') : b;
+};
 window.onload = function() {
     var el = document.getElementById('emailDisplay');
     if (el) {

@@ -131,6 +131,7 @@
         if (NAME_WORDS[name]) return NAME_WORDS[name];
         var w = toHankaku(name).toUpperCase().split(/[\s／/（）()・、,：:｜×]+/).filter(function (x) {
             if (/^[A-Z]{4,}$/.test(x)) return true;              // LIGHT・STANDARD などのブランド名
+            if (x === 'D-ALL') return true;                      // シリーズ名（記号入りなので個別に通す）
             return x.length >= 2 && !/[0-9×]/.test(x) && !/^[A-Z.-]+$/.test(x);
         });
         NAME_WORDS[name] = w;
@@ -179,7 +180,7 @@
         var raw = toHankaku(toKatakana(text)).toUpperCase();
         // 言い方のちがい（カタカナのブランド名、送りがな など）をそろえる
         [['ナスタボックス', '宅配ボックス'], ['ライト', 'LIGHT'], ['スタンダード', 'STANDARD'], ['プラス', 'PLUS'],
-         ['ディーオール', 'D-ALL'], ['インターホン通', 'インターホン INTERPHONE'], ['インターホンツー', 'インターホン INTERPHONE'], ['インターホン2', 'インターホン INTERPHONE'], ['ナスタ', 'NASTA '], ['物干シ', '物干'], ['モノホシ', '物干'], ['インターフォン', 'インターホン']].forEach(function (p) { raw = raw.split(p[0]).join(p[1]); });
+         ['ディーオール', 'D-ALL'], ['ディオール', 'D-ALL'], ['Dオール', 'D-ALL'], ['DALL', 'D-ALL'], ['インターホン通', 'インターホン INTERPHONE'], ['インターホンツー', 'インターホン INTERPHONE'], ['インターホン2', 'インターホン INTERPHONE'], ['ナスタ', 'NASTA '], ['物干シ', '物干'], ['モノホシ', '物干'], ['インターフォン', 'インターホン']].forEach(function (p) { raw = raw.split(p[0]).join(p[1]); });
         if (raw.indexOf('物干') >= 0) raw += ' 物干';
         var out = [];
         HINBAN_LIST.forEach(function (row, idx) {
@@ -257,6 +258,10 @@
             }
         });
         out.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });
+        // 上位10件はそのまま。それより下は、いちばん上の候補に近い点数のものだけ残す（関係の薄い品番を並べない）
+        var top = out.length ? out[0].score : 0;
+        var topStrong = out.length && out[0].strong;   // 品番そのものを言ったとき：同じ品番の色・戸数ちがいは全部残す
+        out = out.filter(function (c, i) { return i < 10 || c.score >= top - 15 || (topStrong && c.strong); });
         out = out.slice(0, 300);              // 候補の枠の中でスクロールして見られる（見えるのは2列×5段）
         // 一覧に無い品番らしい文字（英字2つ以上＋数字）も候補にする
         var rawModels = sp.replace(/[^A-Z0-9-]/g, ' ').match(/[A-Z]{2,}[A-Z0-9-]*\d[A-Z0-9-]*/g) || [];
@@ -503,43 +508,20 @@
 
     // 🎤の見た目と状態（聞き取りそのものは speech.js の NNSpeech がする）
     var sess = 0;          // 閉じたあとに届いた文字を捨てるための番号
-    var frameMic = null;   // iPhone：🎤の場所に埋め込んだ聞き取り用の小さなページ
     function setMicUi(on, msg) {
         listening = on;
-        if (!frameMic) {
-            $('vqMic').classList.toggle('vq-on', on);
-            $('vqMicLabel').textContent = on ? (window.NNSpeech && NNSpeech.isIos && !NNSpeech.usesWhisper ? '聞いています（話し終わると止まる）' : '聞いています（押すと止まる）')
-                : (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard() ? '話す（キーボード右下のマイクボタン）' : '押して話す');
-        }
+        var kb = window.NNSpeech && NNSpeech.useKeyboard();     // iPhone：キーボードの音声入力で話す
+        $('vqMic').classList.toggle('vq-on', on);
+        $('vqMicLabel').textContent = on ? '聞いています（押すと止まる）' : kb ? '話す（キーボード右下のマイクボタン）' : '押して話す';
         if (msg) setStatus(msg);
         else if (on) setStatus('聞いています…');
-        else if (/^聞いています…|^「どうぞ」|^話し終わると|^マイクを準備|^文字にしています|^音声の準備中/.test($('vqStatus').textContent)) setStatus('候補から品番を選んでください');
+        else if (/^聞いています…/.test($('vqStatus').textContent)) setStatus('候補から品番を選んでください');
     }
     // 画面を閉じる・開き直す・ほかのアプリへ切り替えるとき：止めて、あとから届く文字も捨てる
     function stopMic() {
         sess++;
         if (listening) setMicUi(false);
-        if (frameMic) frameMic.stop();
-        else if (window.NNSpeech) NNSpeech.stop();
-    }
-    // iPhone：🎤ボタンを聞き取り用の小さなページに置き換える（結果の受け取りは下の startFrame の中）
-    function mountFrameMic() {
-        if (frameMic || !window.NNSpeech || !NNSpeech.useFrame) return;
-        $('vqMic').style.display = 'none';
-        var my = 0, base = '', errMsg = '';
-        frameMic = NNSpeech.mountMic($('vqMicWrap'), {
-            id: 'vq', height: '48px', label: '押して話す',
-            onStart: function () { my = ++sess; base = $('vqText').value.trim(); errMsg = ''; setMicUi(true); },
-            onText: function (t) { if (my !== sess) return; $('vqText').value = (base ? base + ' ' : '') + t; lastPart = base ? t : ''; renderCandidates(); },
-            onError: function (code) {
-                if (my !== sess) return;
-                errMsg = (code === 'not-allowed' || code === 'service-not-allowed')
-                    ? 'マイクが使えません。設定でマイクと音声入力を許可してください。'
-                    : code === 'no-speech' ? '声が聞こえませんでした。もう一度押して話してください。'
-                    : code === 'aborted' ? '' : '聞き取れませんでした（' + code + '）。もう一度押して話してください。';
-            },
-            onEnd: function () { if (my !== sess) return; if (listening) setMicUi(false, errMsg); }
-        });
+        if (window.NNSpeech) NNSpeech.stop();
     }
 
     // 音声の聞き違いを、文字の欄に出す前に直す（ナスタの製品名でよく起きるもの）
@@ -548,30 +530,24 @@
                  [/ハイ[フコ]ン/g, '-'],[/(インター[ホフ]ォ?ン)\s*(通|ツー|つー|2)/g, 'インターホン2'], [/[ラダバマ]スタ(?=\s*(インター|ボックス|BOX|ポスト|宅配|の))/g, 'ナスタ'],
                  [/茄子(?:田|た)/g, 'ナスタ'], [/(?:松田|マスタ|マツダ|那須田|なすた)(?=\s*(?:の)?\s*(?:インター|ボックス|BOX|ポスト|宅配))/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
     function fixHeard(t) { HEARD.forEach(function (h) { t = t.replace(h[0], h[1]); }); return t; }
-    var gotText = false;
     var KB_MSG = 'キーボード右下のマイクボタンを押して話してください。話し終わったら、キーボードの外を押します。';
     function startListen() {
         if (!window.NNSpeech) return;
-        // iPhoneは途中で止めない。文字が出始めていれば待ってもらい、まだ何も出ていなければ新しく聞き直す
-        if (listening && NNSpeech.usesWhisper) { NNSpeech.listen({}); return; }   // 録音中に押した：録音をやめて文字にする
-        if (listening && NNSpeech.isIos) setMicUi(false);   // iPhone：前の聞き取りが終わっていなくても、押したら次を始める（待たせない）
-        else if (listening) { setMicUi(false); NNSpeech.stop(); return; }   // 聞いている最中に押したら止める   // 聞いている最中に押したら止める
-        if (NNSpeech.useKeyboard()) {                                    // iPhoneの2回目から：キーボードの音声入力
+        if (NNSpeech.useKeyboard()) {                                    // iPhone：キーボードの音声入力
             var tx = $('vqText');
             if (tx.value.trim()) tx.value = tx.value.trim() + ' ';
             NNSpeech.focusForDictation(tx);
             setStatus(KB_MSG);
             return;
         }
+        if (listening) { setMicUi(false); NNSpeech.stop(); return; }   // 聞いている最中に押したら止める
         var my = ++sess;
-        gotText = false;
         var base = $('vqText').value.trim();
         var errMsg = '';
-        setMicUi(true, NNSpeech.usesWhisper ? 'マイクを準備しています…' : NNSpeech.isIos ? '「どうぞ」の声のあとに話してください' : '');
+        setMicUi(true);
         NNSpeech.listen({
             onText: function (t) {
                 if (my !== sess) return;
-                gotText = true;
                 $('vqText').value = (base ? base + ' ' : '') + fixHeard(t);
                 lastPart = base ? fixHeard(t) : '';
                 renderCandidates();
@@ -583,12 +559,8 @@
                     : code === 'no-speech' ? '声が聞こえませんでした。もう一度押して話してください。'
                     : code === 'aborted' ? ''
                     : code === 'audio-capture' ? 'マイクが使えません。設定でマイクを許可してください。'
-                    : code === 'no-audio' ? 'マイクの音が届きませんでした。もう一度押して話してください。'
-                    : code === 'ios-deaf' ? '聞き取れませんでした。録音して文字にする方式に切り替えました。もう一度押して話してください。'
-                    : code === 'whisper-failed' ? '文字にできませんでした。電波の良いところで、もう一度押して話してください。'
                     : '聞き取れませんでした（' + code + '）。もう一度押して話してください。';
             },
-            onStatus: function (m) { if (my === sess) setStatus(m); },
             onEnd: function () {
                 if (my !== sess) return;
                 if (listening) setMicUi(false, errMsg);
@@ -606,9 +578,7 @@
         $('vqCandsLabel').textContent = '品番の候補（押すと追加）';
         renderPicked();
         stopMic();
-        mountFrameMic();
-        if (window.NNSpeech && NNSpeech.usesWhisper) NNSpeech.prepare();   // iPhone：開いた時点で文字起こしの部品を読み込み始める
-        if (Rec || (window.NNSpeech && NNSpeech.usesWhisper)) {
+        if (Rec || (window.NNSpeech && NNSpeech.isIos)) {
             $('vqMicWrap').style.display = 'block';
             setStatus('例：「KS-MB301Sを3台、物件名は〇〇マンション、依頼元は〇〇建設、納期は来月末」');
         } else {
@@ -616,7 +586,7 @@
             setStatus('このブラウザでは音声が使えません。下の欄に品番を入力してください。');
         }
         setMicUi(false);
-        if (window.NNSpeech && NNSpeech.isIos && NNSpeech.useKeyboard()) setStatus('緑のボタンを押し、キーボード右下のマイクボタンで話してください。例：「KS-MB301Sを3台、物件名は〇〇マンション、依頼元は〇〇建設、納期は来月末」');
+        if (window.NNSpeech && NNSpeech.isIos) setStatus('緑のボタンを押し、キーボード右下のマイクボタンで話してください。例：「KS-MB301Sを3台、物件名は〇〇マンション、依頼元は〇〇建設、納期は来月末」');
         $('voiceDialog').style.display = 'flex';
     };
     window.closeVoiceDialog = function () {
@@ -633,7 +603,7 @@
         showVoiceDialog(true);
         addPicked(model, '1', 0);
     };
-    window.vqParse = { bukken: readBukken, nouki: readNouki, irai: readIrai, all: parseFields };
+    window.vqParse = { bukken: readBukken, nouki: readNouki, irai: readIrai, all: parseFields, cands: findCandidates };
 
     // 選んだ品番と数量を入れた見積依頼メールを開く
     var copyMode = false;

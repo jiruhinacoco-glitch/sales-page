@@ -78,7 +78,7 @@
             if (!fs.length) { nnOpenMail(email, subject, body); return true; }
             if (navigator.canShare && navigator.share && navigator.canShare({ files: fs })) {
                 try { navigator.clipboard && navigator.clipboard.writeText(email); } catch (e) {}
-                navigator.share({ files: fs, title: subject, text: body }).catch(function () {});
+                navigator.share({ files: fs, title: subject, text: (window.nnStaffBody ? nnStaffBody(body) : body) }).catch(function () {});
                 return true;
             }
             // 写真を共有できないブラウザ（パソコンなど）：いつものメールを開き、写真は手で添付してもらう

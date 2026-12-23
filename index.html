@@ -626,6 +626,7 @@ function setSlot(slotId, imgVal, linkVal, altText) {
 function setStaff(rec) {
   if (rec[COL.staff]) {
     document.getElementById("staffName").textContent = "■営業担当：" + rec[COL.staff];
+    if (window.__setStaffName) window.__setStaffName(rec[COL.staff]);
   }
   if (rec[COL.tel]) {
     document.getElementById("staffTel").textContent = "TEL：" + rec[COL.tel];
@@ -743,17 +744,16 @@ window.addEventListener("load", () => {
 });
 </script>
 <script src="touchfx.js?v=20261222a"></script>
-<script src="copy.js?v=20261222c"></script>
-<script src="mail.js?v=20261222a"></script>
-<script src="photos.js?v=20261222a"></script>
-<script src="whisper.js?v=20261215z"></script>
-<script src="speech.js?v=20261222e"></script>
+<script src="copy.js?v=20261223a"></script>
+<script src="mail.js?v=20261223a"></script>
+<script src="photos.js?v=20261223a"></script>
+<script src="speech.js?v=20261223a"></script>
 <script src="hinban.js?v=20261215z"></script>
 <script src="kouzoku.js?v=20261215z"></script>
 <script src="prices.js?v=20261215z"></script>
 <script src="images.js?v=20261222c"></script>
-<script src="voice.js?v=20261223b"></script>
-<script src="extra.js?v=20261215z"></script>
+<script src="voice.js?v=20261223d"></script>
+<script src="extra.js?v=20261223a"></script>
 <script>
 function showCallDialog() {
     document.getElementById('callDialog').style.display = 'flex';
