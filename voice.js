@@ -356,6 +356,7 @@
     }
 
     function addPicked(model, qty, haiban) {
+        fixTextNow();
         var hit = picked.filter(function (p) { return p.model === model; })[0];
         if (hit) { if (qty) hit.qty = qty; }
         else picked.push({ model: model, qty: qty || '1', haiban: haiban });
@@ -447,7 +448,7 @@
         if (!box || dlg.style.display === 'none') return;
         cs.style.maxHeight = '';
         var over = box.scrollHeight - box.clientHeight;
-        if (over > 1) cs.style.maxHeight = Math.max(92, cs.clientHeight - over) + 'px';   // 最低でも2段は見せる
+        if (over > 1) cs.style.maxHeight = Math.max(140, cs.clientHeight - over) + 'px';   // 最低でも3段は見せる（足りない分は画面全体を動かして見る）
         updSb();
     }
     window.addEventListener('resize', function () { setTimeout(fitCands, 50); });
@@ -553,7 +554,7 @@
     var HEARD = [[/n\s*a\s*s\s*t\s*a?\s*r?\s*i?\s*n\s*t\s*e\s*r\s*[a-z]*\.?/gi, 'ナスタインターホン'], [/inter\s*(?:phone|fone|hon|ron)\.?/gi, 'インターホン'],
                  [/nasta/gi, 'ナスタ'], [/ナスタ?インター(?:ロン|フォン|ホン)?(?=\s*[2２通ツ])/g, 'ナスタインターホン'], [/ツー\s*ライト/g, 'ライト'],
                  [/ハイ[フコ]ン/g, '-'],[/(インター[ホフ]ォ?ン)\s*(通|ツー|つー|2)/g, 'インターホン2'], [/[ラダバマ]スタ(?=\s*(インター|ボックス|BOX|ポスト|宅配|の))/g, 'ナスタ'],
-                 [/茄子(?:田|た)/g, 'ナスタ'], [/(?:プチ|ぷち|ブチ|プッチ)\s*(?:自宅|じたく|タク|たく|卓|拓|択|沢|託)/g, 'プチ宅'], [/(^|[\s、。,])(?:自宅|時宅|字宅)(?=$|[\s、。,]|の|を|ユニット|UNIT|unit|ボックス|宅配|[0-9０-９])/g, '$1プチ宅'], [/(?:松田|マスタ|マツダ|那須田|なすた)(?=\s*(?:の)?\s*(?:インター|ボックス|BOX|ポスト|宅配))/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
+                 [/茄子(?:田|た)/g, 'ナスタ'], [/(?:プチ|ぷち|ブチ|プッチ|プティ)\s*(?:自宅|じたく|タク|たく|卓|拓|択|沢|託|炊く|焚く)/g, 'プチ宅'], [/(^|[\s、。,])(?:自宅|時宅|字宅)(?=$|[\s、。,]|の|を|ユニット|UNIT|unit|ボックス|宅配|[0-9０-９])/g, '$1プチ宅'], [/(?:松田|マスタ|マツダ|那須田|なすた)(?=\s*(?:の)?\s*(?:インター|ボックス|BOX|ポスト|宅配))/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
     function fixHeard(t) { HEARD.forEach(function (h) { t = t.replace(h[0], h[1]); }); return t; }
     var KB_MSG = 'キーボード右下のマイクボタンを押して話してください。話し終わったら、キーボードの外を押します。';
     function startListen() {
@@ -622,13 +623,22 @@
     window.vqMic = startListen;
     window.vqTyped = function () { lastPart = ''; renderCandidates(); };   // 手で書き換えたら全体から探す
     // 手で書き換えた欄は、そのあと話しても上書きしない
-    // キーボードを閉じたとき（文字の欄からカーソルが外れたとき）：聞きまちがいを欄の文字でも直す（「自宅」→「プチ宅」など）
+    // 聞きまちがいを、欄の文字でも直す（「プチタク」「自宅」→「プチ宅」など）。
+    // 音声入力の最中に欄を書き換えると入力が乱れるので、キーボードを閉じたとき・候補を押したとき・送るときに直す
+    function fixTextNow() {
+        var tx = $('vqText'), f = fixHeard(tx.value);
+        if (f !== tx.value) { tx.value = f; return true; }
+        return false;
+    }
     document.addEventListener('DOMContentLoaded', function () {
-        var tx = $('vqText');
-        if (tx) tx.addEventListener('blur', function () {
-            var f = fixHeard(tx.value);
-            if (f !== tx.value) { tx.value = f; renderCandidates(); }
-        });
+        var tx = $('vqText'), dlg = $('voiceDialog');
+        if (!tx || !dlg) return;
+        tx.addEventListener('blur', function () { if (fixTextNow()) renderCandidates(); });
+        // 欄の外を押したら、確実にキーボードを閉じる（iPhone は何もない所を押しただけでは閉じないことがある）
+        dlg.addEventListener('touchend', function (e) {
+            var t = e.target;
+            if (document.activeElement === tx && t !== tx && !(t.closest && t.closest('input,textarea'))) tx.blur();
+        }, { passive: true });
     });
     window.vqManual = function (el) { el.dataset.manual = el.value ? '1' : ''; };
     // ほかの画面（後継品を調べる）から品番を足して、見積の画面を開く
@@ -654,6 +664,7 @@
     }
     window.copyVoiceQuote = function () { copyMode = true; try { sendVoiceQuote(); } finally { copyMode = false; } };
     window.sendVoiceQuote = function () {
+        fixTextNow();
         var said = $('vqText').value.trim();
         if (!picked.length) {
             // 品番を選んでいない：話した内容（要望・相談）をそのままメールに入れる
