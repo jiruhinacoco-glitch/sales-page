@@ -434,7 +434,7 @@
         t.style.display = (any || none) && window.NN_PRICES ? 'block' : 'none';
         t.classList.toggle('vq-warn', none > 0);
         if (none) {
-            t.innerHTML = '合計金額は表示できません<small>定価が未掲載の品番が' + none + '件あります。正式な金額は、担当者がお見積りします。</small>';
+            t.innerHTML = '合計金額は表示できません<small>定価設定なしの品番が' + none + '件あるため、合計は出していません。</small>';
             return;
         }
         t.innerHTML = '合計の目安：' + yen(exc) + '（税別）／ ' + yen(inc) + '（税込）' +
@@ -487,13 +487,13 @@
         picked.forEach(function (p, i) {
             var row = document.createElement('div');
             row.className = 'vq-row';
-            row.innerHTML = '<span class="vq-row-model"></span>' +
+            row.innerHTML = '<span class="vq-row-no">' + (i + 1) + '</span><span class="vq-row-model"></span>' +
                 '<input type="number" min="1" inputmode="numeric" class="vq-qty"><span class="vq-unit">台</span>' +
                 '<button type="button" class="vq-del">×</button>';
             row.querySelector('.vq-row-model').textContent = p.model + (p.haiban ? '（廃番）' : '');
             var pi = priceInfo(p.model), ps = document.createElement('span');
             ps.className = 'vq-row-price' + (pi ? '' : ' vq-noprice');
-            ps.textContent = pi ? '定価 ' + yen(pi.pr[1]) + '（税別' + (pi.exact ? '' : '・基本仕様') + '）' : '定価：未掲載（担当者が確認します）';
+            ps.textContent = pi ? '定価 ' + yen(pi.pr[1]) + '（税別' + (pi.exact ? '' : '・基本仕様') + '）' : '定価設定なし';
             if (window.NN_PRICES) row.querySelector('.vq-row-model').appendChild(ps);   // 定価の一覧があるときだけ
             var url = urlOf(p.model);   // 製品ページへのリンク（品番一覧にページがあるときだけ）
             if (url) {
