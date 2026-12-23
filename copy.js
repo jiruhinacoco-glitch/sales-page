@@ -29,7 +29,7 @@
     window.nnOpenSms = function (text) {
         var to = window.nnSmsTo ? window.nnSmsTo() : '';
         var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        window.location.href = 'sms:' + to + (ios ? '&' : '?') + 'body=' + encodeURIComponent(text);   // iPhone は &body、Android は ?body
+        window.location.href = 'sms:' + to + (ios ? '&' : '?') + 'body=' + encodeURIComponent(staff(text));   // iPhone は &body、Android は ?body
     };
     // できたら true を返す
     window.nnCopy = function (body) { return copyText(staff(body)); };

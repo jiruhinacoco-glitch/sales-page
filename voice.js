@@ -476,7 +476,7 @@
         var ok = picked.length > 0 || !!$('vqText').value.trim();
         $('vqSend').disabled = !ok;
         $('vqSend').style.opacity = ok ? '1' : '0.45';
-        ['vqCopy', 'vqSms'].forEach(function (id) { $(id).disabled = !ok; $(id).style.opacity = ok ? '1' : '0.45'; });
+        ['vqCopy', 'vqSms', 'vqSmsAsk'].forEach(function (id) { $(id).disabled = !ok; $(id).style.opacity = ok ? '1' : '0.45'; });
     }
 
     function renderPicked() {
@@ -664,11 +664,19 @@
         });
     }
     window.copyVoiceQuote = function () { sendMode = 'copy'; try { sendVoiceQuote(); } finally { sendMode = 'mail'; } };
-    window.smsVoiceQuote = function () { sendMode = 'sms'; try { sendVoiceQuote(); } finally { sendMode = 'mail'; } };
-    // ショートメッセージ用の短い文（あいさつ・URLは入れない。空の項目は書かない）
-    function smsText(head, itemLines) {
+    // ショートメッセージ：kind は 'quote'（見積依頼）か 'ask'（相談・確認）。用件はお客さまがボタンで選ぶ（こちらで決めつけない）
+    var smsKind = 'quote';
+    window.smsVoiceQuote = function (kind) { smsKind = kind === 'ask' ? 'ask' : 'quote'; sendMode = 'sms'; try { sendVoiceQuote(); } finally { sendMode = 'mail'; } };
+    // ショートメッセージの文。宛名とあいさつは入れ、URLは入れない。空の項目は書かない
+    function smsText(said) {
         var b = $('vqBukken').value.trim(), i = $('vqIrai').value.trim(), n = $('vqNouki').value.trim();
-        return head + '\n' + (b ? '物件名：' + b + '\n' : '') + (i ? '依頼元：' + i + '\n' : '') + itemLines + (n ? '希望納期：' + n + '\n' : '');
+        var items = '';
+        picked.forEach(function (p, k) { items += (k + 1) + ') ' + p.model + (p.haiban ? '（廃番・後継品希望）' : '') + ' ×' + (p.qty || '1') + '台\n'; });
+        return '佐野様\nお世話になっております。\n' + (smsKind === 'ask' ? '下記の件でご相談です。' : '下記の見積をお願いします。') + '\n\n' +
+            (b ? '物件名：' + b + '\n' : '') + (i ? '依頼元：' + i + '\n' : '') + items +
+            (n ? '希望納期：' + n + '\n' : '') +
+            ((smsKind === 'ask' || !picked.length) && said ? '内容：' + said + '\n' : '') +
+            '\nよろしくお願いします。';
     }
     window.sendVoiceQuote = function () {
         fixTextNow();
@@ -680,7 +688,7 @@
                 '・物件名：' + $('vqBukken').value.trim() + '\r\n・依頼元：' + $('vqIrai').value.trim() + '\r\n\r\n' +
                 '・ご要望/ご相談内容：\r\n' + said + '\r\n\r\n' +
                 '・希望納期：' + $('vqNouki').value.trim() + '\r\n\r\nよろしくお願い致します。\r\n\r\n';
-            deliver('■ご相談（音声）', body0, smsText('ご相談です。', '内容：' + said + '\n'));
+            deliver('■ご相談（音声）', body0, smsText(said));
             return;
         }
         var lines = '';
@@ -697,8 +705,6 @@
         var now = new Date();
         saveHist({ d: (now.getMonth() + 1) + '/' + now.getDate(), bukken: $('vqBukken').value.trim(),
                    items: picked.map(function (p) { return { model: p.model, qty: p.qty || '1', haiban: p.haiban ? 1 : 0 }; }) });
-        var sl = '';
-        picked.forEach(function (p, i) { sl += (i + 1) + ') ' + p.model + (p.haiban ? '（廃番・後継品希望）' : '') + ' ×' + (p.qty || '1') + '台\n'; });
-        deliver('■見積依頼（音声）', body, smsText('見積依頼です。', sl));
+        deliver('■見積依頼（音声）', body, smsText(said));
     };
 })();
