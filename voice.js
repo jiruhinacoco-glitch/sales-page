@@ -129,7 +129,8 @@
     var NAME_WORDS = {};
     function nameWords(name) {
         if (NAME_WORDS[name]) return NAME_WORDS[name];
-        var w = toHankaku(name).toUpperCase().split(/[\s／/（）()・、,：:｜×]+/).filter(function (x) {
+        // 「プチ宅unit」は「プチ宅」「ユニット」の2語として扱う（「プチ宅ユニット」「プチ宅」のどちらで言っても合う）
+        var w = toHankaku(name).toUpperCase().replace(/UNIT/g, ' ユニット ').split(/[\s／/（）()・、,：:｜×]+/).filter(function (x) {
             if (/^[A-Z]{4,}$/.test(x)) return true;              // LIGHT・STANDARD などのブランド名
             if (x === 'D-ALL') return true;                      // シリーズ名（記号入りなので個別に通す）
             return x.length >= 2 && !/[0-9×]/.test(x) && !/^[A-Z.-]+$/.test(x);
@@ -177,7 +178,7 @@
         var sp = normSpeech(text);
         var flat = sp.replace(/[^A-Z0-9]/g, '');
         var nums = (flat.match(/\d{2,}/g) || []);
-        var raw = toHankaku(toKatakana(text)).toUpperCase();
+        var raw = toHankaku(toKatakana(text)).toUpperCase().replace(/UNIT/g, 'ユニット');
         // 言い方のちがい（カタカナのブランド名、送りがな など）をそろえる
         [['ナスタボックス', '宅配ボックス'], ['ライト', 'LIGHT'], ['スタンダード', 'STANDARD'], ['プラス', 'PLUS'],
          ['ディーオール', 'D-ALL'], ['ディオール', 'D-ALL'], ['Dオール', 'D-ALL'], ['DALL', 'D-ALL'], ['インターホン通', 'インターホン INTERPHONE'], ['インターホンツー', 'インターホン INTERPHONE'], ['インターホン2', 'インターホン INTERPHONE'], ['ナスタ', 'NASTA '], ['物干シ', '物干'], ['モノホシ', '物干'], ['インターフォン', 'インターホン']].forEach(function (p) { raw = raw.split(p[0]).join(p[1]); });
@@ -253,7 +254,7 @@
             if (score > 0) {
                 if (!row[3]) score += 8;                     // 販売中のものを先に
                 // strong：品番そのもの（丸ごと・頭の部分・親の品番・英字＋数字）を言った
-                out.push({ model: row[0], name: row[1] || row[2] || '', haiban: row[3], url: row[4], score: score, idx: idx,
+                out.push({ model: row[0], name: row[1] || row[2] || '', haiban: row[3], url: row[4], score: score, idx: idx, nh: nameHit,
                            strong: !!(whole || pl >= 7 || bk || lt) });
             }
         });
@@ -261,7 +262,9 @@
         // 上位10件はそのまま。それより下は、いちばん上の候補に近い点数のものだけ残す（関係の薄い品番を並べない）
         var top = out.length ? out[0].score : 0;
         var topStrong = out.length && out[0].strong;   // 品番そのものを言ったとき：同じ品番の色・戸数ちがいは全部残す
-        out = out.filter(function (c, i) { return i < 10 || c.score >= top - 15 || (topStrong && c.strong); });
+        // 製品名の言葉で探したとき：言った言葉の一部にしか合わないもの（「プチ宅ユニット」に対する「門柱ユニット」など）は出さない
+        var topNh = 0; out.slice(0, 10).forEach(function (c) { if (c.nh > topNh) topNh = c.nh; });
+        out = out.filter(function (c, i) { return i < 10 || (topStrong && c.strong) || (c.score >= top - 15 && (c.strong || c.nh >= topNh * 0.7)); });
         out = out.slice(0, 300);              // 候補の枠の中でスクロールして見られる（見えるのは2列×5段）
         // 一覧に無い品番らしい文字（英字2つ以上＋数字）も候補にする
         var rawModels = sp.replace(/[^A-Z0-9-]/g, ' ').match(/[A-Z]{2,}[A-Z0-9-]*\d[A-Z0-9-]*/g) || [];
@@ -300,6 +303,17 @@
         if (val) { el.classList.remove('vq-filled'); void el.offsetWidth; el.classList.add('vq-filled'); }   // 入ったことが分かるよう一瞬光らせる
     }
 
+    // 候補の枠の右に出す、スクロールの位置の目印（iPhone は標準のスクロールバーが見えないため）
+    function updSb() {
+        var box = $('vqCands'), tr = $('vqSb'), th = $('vqSbThumb');
+        var ch = box.clientHeight, sh = box.scrollHeight;
+        if (sh <= ch + 2) { tr.style.display = 'none'; return; }
+        tr.style.display = 'block';
+        var h = Math.max(28, ch * ch / sh);
+        th.style.height = h + 'px';
+        th.style.top = (box.scrollTop / (sh - ch)) * (ch - h) + 'px';
+    }
+    document.addEventListener('DOMContentLoaded', function () { var b = $('vqCands'); if (b) b.addEventListener('scroll', updSb, { passive: true }); });
     var lastPart = '';   // 2回目以降に話した分（追記した部分）
     function renderCandidates() {
         var box = $('vqCands');
@@ -322,6 +336,7 @@
         if (qty && picked.length === 1 && !picked[0].manualQty && picked[0].qty !== qty) { picked[0].qty = qty; renderPicked(); }
         var list = stext ? findCandidates(stext) : [];
         box.scrollTop = 0;
+        setTimeout(updSb, 0);
         $('vqCandsLabel').textContent = '品番の候補（押すと追加）' + (list.length > 10 ? '　全' + list.length + '件 ▼下へスクロールできます' : '');
         if (!list.length) {
             box.innerHTML = '<div style="font-size:12px; color:#888; grid-column:1 / -1;">' + (isSoudan(stext) ? 'ご要望・ご相談として承ります。' : '品番の候補はありません。') + 'このまま「依頼」を押すと、話した内容をそのままメールに入れます。</div>';
@@ -576,6 +591,7 @@
         ['vqBukken', 'vqIrai', 'vqNouki'].forEach(function (id) { $(id).value = ''; $(id).dataset.manual = ''; });
         $('vqCands').innerHTML = '';
         $('vqCandsLabel').textContent = '品番の候補（押すと追加）';
+        updSb();
         renderPicked();
         stopMic();
         if (Rec || (window.NNSpeech && NNSpeech.isIos)) {
