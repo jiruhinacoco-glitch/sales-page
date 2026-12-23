@@ -342,18 +342,70 @@
             box.innerHTML = '<div style="font-size:12px; color:#888; grid-column:1 / -1;">' + (isSoudan(stext) ? 'ご要望・ご相談として承ります。' : '品番の候補はありません。') + 'このまま「依頼」を押すと、話した内容をそのままメールに入れます。</div>';
             return;
         }
+        // 製品（製品ページ）ごとにまとめて、写真つきのカードで出す。カードを押すと、その製品の品番（色・戸数・錠のちがい）が開く
+        var groups = [], byKey = {};
         list.forEach(function (c) {
-            var b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'vq-cand';
-            b.innerHTML = '<span class="vq-cand-model"></span><span class="vq-cand-cat"></span>';
-            b.querySelector('.vq-cand-model').textContent = c.model;
-            b.querySelector('.vq-cand-cat').textContent = (c.haiban ? '廃番 ' : '') + shortName(c.name);
-            if (c.haiban) b.classList.add('vq-haiban');
-            b.onclick = function () { addPicked(c.model, qty, c.haiban); };
-            box.appendChild(b);
-        });        fitCands();
+            var k = c.url || c.model;
+            if (!byKey[k]) { byKey[k] = { url: c.url, name: c.name, items: [], strong: false }; groups.push(byKey[k]); }
+            byKey[k].items.push(c); if (c.strong) byKey[k].strong = true;
+        });
+        $('vqCandsLabel').textContent = '製品の候補（押すと品番を選べます）' + (groups.length > 3 ? '　全' + groups.length + '製品 ▼下へスクロール' : '');
+        groups.forEach(function (g, gi) {
+            var card = document.createElement('div');
+            card.className = 'vq-card';
+            var head = document.createElement('button');
+            head.type = 'button'; head.className = 'vq-card-head';
+            var img = imgOfUrl(g.url);
+            head.innerHTML = '<span class="vq-card-img"></span><span class="vq-card-txt"><span class="vq-card-name"></span><span class="vq-card-sub"></span></span><span class="vq-card-arrow">▼</span>';
+            if (img) {
+                var im = document.createElement('img');
+                im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
+                im.onerror = function () { im.remove(); };
+                im.src = img;
+                head.querySelector('.vq-card-img').appendChild(im);
+            }
+            head.querySelector('.vq-card-name').textContent = cardName(g.name) || g.items[0].model;
+            var one = g.items.length === 1;
+            head.querySelector('.vq-card-sub').textContent = one ? g.items[0].model + (g.items[0].haiban ? '（廃番）' : '') : g.items[0].model + ' ほか　品番' + g.items.length + '件';
+            if (one) head.querySelector('.vq-card-arrow').textContent = '＋';
+            var body = document.createElement('div');
+            body.className = 'vq-card-body';
+            function open() {
+                if (body.childNodes.length) return;
+                if (g.url) {
+                    var lk = document.createElement('a');
+                    lk.className = 'vq-card-link'; lk.href = g.url; lk.target = '_blank'; lk.rel = 'noopener'; lk.textContent = '製品ページを見る ↗';
+                    body.appendChild(lk);
+                }
+                var grid = document.createElement('div'); grid.className = 'vq-card-grid';
+                g.items.forEach(function (c) {
+                    var b = document.createElement('button');
+                    b.type = 'button'; b.className = 'vq-cand' + (c.haiban ? ' vq-haiban' : '');
+                    b.innerHTML = '<span class="vq-cand-model"></span><span class="vq-cand-cat"></span>';
+                    b.querySelector('.vq-cand-model').textContent = c.model;
+                    b.querySelector('.vq-cand-cat').textContent = (c.haiban ? '廃番 ' : '') + shortName(c.name);
+                    b.onclick = function () { addPicked(c.model, qty, c.haiban); };
+                    grid.appendChild(b);
+                });
+                body.appendChild(grid);
+            }
+            head.onclick = function () {
+                if (one) { addPicked(g.items[0].model, qty, g.items[0].haiban); return; }
+                open();
+                var on = card.classList.toggle('vq-open');
+                head.querySelector('.vq-card-arrow').textContent = on ? '▲' : '▼';
+                setTimeout(updSb, 0);
+            };
+            card.appendChild(head); card.appendChild(body);
+            box.appendChild(card);
+            // 品番そのものを言ったとき・製品が1つに絞れたとき：最初のカードは開いておく
+            if (!one && gi === 0 && (g.strong || groups.length === 1)) { open(); card.classList.add('vq-open'); head.querySelector('.vq-card-arrow').textContent = '▲'; }
+            if (g.url && gi < 6 && window.NNZumen) NNZumen.want(g.url);   // 図面の一覧を先に読んでおく
+        });
+        fitCands();
     }
+    // カードの製品名：「宅配ボックス（プチ宅）｜前入前出…」のような長い名前の区切りを見やすくする
+    function cardName(n) { return String(n || '').replace(/\s*[｜|]\s*/g, '　').trim(); }
 
     function addPicked(model, qty, haiban) {
         fixTextNow();
@@ -461,11 +513,13 @@
         return '';
     }
 
-    // 品番から代表画像を探す（images.js の NN_IMAGES：製品ページURL → 画像URL）
-    function imgOf(model) {
-        var u = urlOf(model);
-        return (u && window.NN_IMAGES && NN_IMAGES[u]) || '';
+    // 製品ページのURLから代表画像を探す（images.js の NN_IMG：'カテゴリ/番号' → 画像のファイル名）
+    function imgOfUrl(u) {
+        var m = String(u || '').match(/\/product\/([^\/]+)\/(\d+)\.html/);
+        var f = m && window.NN_IMG && NN_IMG[m[1] + '/' + m[2]];
+        return f ? 'https://www.nasta.co.jp/product/upload_image/' + f : '';
     }
+    function imgOf(model) { return imgOfUrl(urlOf(model)); }
     function updImgNote() {
         var n = $('vqImgNote');
         if (n) n.style.display = $('vqPicked').querySelector('.vq-row-img') ? 'block' : 'none';
@@ -501,6 +555,16 @@
                 lk.className = 'vq-row-link'; lk.href = url; lk.target = '_blank'; lk.rel = 'noopener';
                 lk.textContent = '製品ページ ↗';
                 (ps.parentNode ? ps : row.querySelector('.vq-row-model')).appendChild(lk);   // 定価と同じ行に並べる（行を高くしない）
+                // 図面（CAD PDF）。一覧が読めるまでは製品ページの「ダウンロード」欄を開き、読めたらその品番の図面PDFに切り替える
+                var zk = document.createElement('a');
+                zk.className = 'vq-row-link'; zk.target = '_blank'; zk.rel = 'noopener';
+                zk.textContent = '図面 ↗';
+                zk.href = url + '#download';
+                lk.parentNode.appendChild(zk);
+                if (window.NNZumen) {
+                    var setZ = function () { var z = NNZumen.get(p.model, url); if (z) zk.href = z; };
+                    setZ(); NNZumen.want(url, setZ);
+                }
             }
             var img = imgOf(p.model);   // 代表画像（製品ページの画像。一覧にあるときだけ）
             if (img) {
