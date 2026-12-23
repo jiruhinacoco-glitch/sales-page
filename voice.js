@@ -284,7 +284,7 @@
         return t.length > 18 ? t.slice(0, 18) + '…' : t;
     }
 
-    function setStatus(t) { $('vqStatus').textContent = t; }
+    function setStatus(t, alert) { var s = $('vqStatus'); s.textContent = t; s.classList.toggle('vq-alert', !!alert); }   // alert：赤い枠で目立たせる
 
     // 物件名・納期の欄は、手で直していなければ話した内容から入れ直す
     function fillField(id, val) {
@@ -642,8 +642,9 @@
         if (!copyMode) { closeVoiceDialog(); nnOpenMail(email, subject, body); return; }
         var b = $('vqCopy');
         nnCopy(body).then(function (ok) {
-            b.textContent = ok ? '✓ コピーしました（メールに貼り付けてください）' : 'コピーできませんでした。もう一度押してください';
-            setStatus(ok ? '本文をコピーしました。お使いのメールを開いて貼り付けてください。' : '');
+            b.textContent = ok ? '✓ コピーしました（貴社専用メールに貼り付け）' : 'コピーできませんでした。もう一度押してください';
+            setStatus(ok ? '✓ 本文をコピーしました。貴社専用メールを開いて貼り付けてください。' : 'コピーできませんでした。もう一度押してください。', true);
+            try { $('vqStatus').scrollIntoView({ block: 'nearest' }); } catch (x) {}
             setTimeout(function () { b.textContent = '本文をコピー'; }, 6000);
         });
     }

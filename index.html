@@ -235,6 +235,7 @@ body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-
 .nn-dlg p, .nn-dlg .dlg-note, .nn-dlg .ph-note, .nn-dlg .a2hs-steps { color: #c9ced6; }
 .nn-dlg .dlg-label, #voiceDialog [style*="font-size:11px; font-weight:bold"] { font-size: 11px !important; color: #aab1bb; font-weight: bold; }
 #vqStatus { text-align: left; color: #c9ced6 !important; }
+#vqStatus.vq-alert { color: #ff4d4d !important; font-size: 15px !important; font-weight: bold; background: #fff; border: 2px solid #ff3b30; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px !important; line-height: 1.5; }
 .nn-dlg a { color: #9cc0f5 !important; }
 /* 入力欄 */
 .nn-dlg .vq-text, .nn-dlg .dlg-input, .nn-dlg .vq-fields input, .nn-dlg .vq-qty { background: #14181e; color: #fff; border: 1px solid #4a525e; }
@@ -465,7 +466,7 @@ button, input, textarea, select { font-family: inherit; }
             <button onclick="closeVoiceDialog()" style="flex:1; background:#fff; color:#333; border:2px solid #999; border-radius:8px; padding:14px 0; font-size:17px; font-weight:bold; cursor:pointer;">戻る</button>
         </div>
         <div style="margin-top:10px; text-align:left;">
-            <div style="font-size:11px; color:#c9ced6; margin-bottom:4px;">別のメール（Webメールなど）で送る場合はこちら → コピーして、メールに貼り付け</div>
+            <div style="font-size:11px; color:#c9ced6; margin-bottom:4px;">貴社専用メール（Webメールなど）で送る場合はこちら → コピーして、メールに貼り付け</div>
             <button id="vqCopy" onclick="copyVoiceQuote()" style="width:100%; background:#f0b429; color:#1a1d22; border:none; border-radius:8px; padding:10px 0; font-size:15px; font-weight:bold; cursor:pointer;">本文をコピー</button>
         </div>
     </div>
@@ -751,7 +752,7 @@ window.addEventListener("load", () => {
 <script src="kouzoku.js?v=20261215z"></script>
 <script src="prices.js?v=20261215z"></script>
 <script src="images.js?v=20261222c"></script>
-<script src="voice.js?v=20261223a"></script>
+<script src="voice.js?v=20261223b"></script>
 <script src="extra.js?v=20261215z"></script>
 <script>
 function showCallDialog() {
