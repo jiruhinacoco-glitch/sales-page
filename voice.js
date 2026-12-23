@@ -55,7 +55,7 @@
     var KEY_RE = new RegExp('(' + KEYS.map(function (k) { return k[1]; }).join('|') + ')(?:様|さま|さん)?\\s*(?:は|が|を|って|:|：|=|、|,)?\\s*', 'g');
     function keyKind(w) { for (var i = 0; i < KEYS.length; i++) if (new RegExp('^(?:' + KEYS[i][1] + ')$').test(w)) return KEYS[i][0]; return ''; }
     // 値の終わり：句読点・品番らしい英数字・製品の種類・台数（納期の欄だけは日付で切らない）
-    var STOP_RE = /[、。,，．\n]|台数|数量|個数|ナスタ|NASTA|Nasta|[A-Za-z]{1,5}\s*-?\s*\d|宅配ボックス|宅配BOX|宅配|ポスト|インターホン|ボックス|郵便受|物干|換気|\d+\s*(?:台|個|セット|基|枚|本)/;
+    var STOP_RE = /[、。,，．\n]|KS\s*-|台数|数量|個数|ナスタ|NASTA|Nasta|[A-Za-z]{1,5}\s*-?\s*\d|宅配ボックス|宅配BOX|宅配|ポスト|インターホン|ボックス|郵便受|物干|換気|\d+\s*(?:台|個|セット|基|枚|本)/;
     var BLD = 'マンション|ハイツ|アパート|ビル|コーポ|レジデンス|ハウス|ヒルズ|テラス|団地|荘|寮|様邸|邸|新築工事|改修工事|工事';
     var CO_SUF = '建設|工務店|建築|建工|技建|工業|設備|住宅|ホーム|ハウジング|不動産|商事|商会|興業|産業|工房|設計|管理|ビルド|建材|組';
     var CO_HEAD = '株式会社|有限会社|合同会社|\\(株\\)|\\(有\\)|㈱|㈲';
@@ -405,40 +405,50 @@
 
     // ---------- カタログ定価（prices.js：総合カタログから読み取った値。見積の目安） ----------
     function yen(n) { return '¥' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
-    function priceOf(code) {
+    // 定価を探す。戻り値は { pr: [税込, 税別, …], exact: 品番そのものの定価か }。無ければ null
+    function priceInfo(code) {
         var P = window.NN_PRICES;
         if (!P) return null;
-        if (P[code]) return P[code];
-        // 色や中身の記号を後ろから外しながら探す（KS-MB4002PY-2PK-S → KS-MB4002PY-2PK）
+        if (P[code]) return { pr: P[code], exact: true };
+        // 色や中身の記号を後ろから外しながら探す（KS-MB4002PY-2PK-S → KS-MB4002PY-2PK）。これは「基本仕様の定価」で、色・仕様で変わることがある
         for (var n = code.length - 1; n > 4; n--) {
             var k = code.slice(0, n), p = P[k];
             if (!p) continue;
-            if (code.charAt(n) === '-') return p;
-            if (p[2] && /\d$/.test(k) && /^[A-Z]/.test(code.charAt(n))) return p;   // 表の「-2」（2戸用の基本の錠）→ -2L・-2C など
+            if (code.charAt(n) === '-') return { pr: p, exact: false };
+            if (p[2] && /\d$/.test(k) && /^[A-Z]/.test(code.charAt(n))) return { pr: p, exact: false };   // 表の「-2」（2戸用の基本の錠）→ -2L・-2C など
         }
         return null;
     }
+    // 合計。定価の分からない品番が1つでもあれば、金額は出さない（一部だけの合計を全体の金額と見まちがえると危ないため）
     function renderTotal() {
         var t = $('vqTotal');
         if (!t) return;
-        var inc = 0, exc = 0, none = 0, any = 0;
+        var inc = 0, exc = 0, none = 0, any = 0, rough = 0;
         picked.forEach(function (p) {
-            var q = parseInt(p.qty, 10) || 0, pr = priceOf(p.model);
-            if (!pr) { none++; return; }
-            any++; inc += pr[0] * q; exc += pr[1] * q;
+            var q = parseInt(p.qty, 10) || 0, i = priceInfo(p.model);
+            if (!i) { none++; return; }
+            any++; if (!i.exact) rough++;
+            inc += i.pr[0] * q; exc += i.pr[1] * q;
         });
-        t.style.display = any ? 'block' : 'none';
+        t.style.display = (any || none) && window.NN_PRICES ? 'block' : 'none';
+        t.classList.toggle('vq-warn', none > 0);
+        if (none) {
+            t.innerHTML = '合計金額は表示できません<small>定価が未掲載の品番が' + none + '件あります。正式な金額は、担当者がお見積りします。</small>';
+            return;
+        }
         t.innerHTML = '合計の目安：' + yen(exc) + '（税別）／ ' + yen(inc) + '（税込）' +
-            '<small>総合カタログvol.8の定価です（掛け率・送料・工事費は含みません）' + (none ? '。定価の分からない' + none + '件は含みません' : '') + '</small>';
+            '<small>総合カタログvol.8の定価です（掛け率・送料・工事費は含みません）' +
+            (rough ? '。' + rough + '件は基本仕様の定価で計算しています（色・仕様により変わります）' : '') + '</small>';
     }
 
-    // 画面を下へ動かさずに見られるよう、入りきらない候補を後ろから隠す（最低4件は出す）
+    // 画面を下へ動かさずに見られるよう、入りきらないときは候補の枠を低くする（候補は隠さない。枠の中でスクロールできる）
     function fitCands() {
-        var dlg = $('voiceDialog'), box = dlg && dlg.firstElementChild;
+        var dlg = $('voiceDialog'), box = dlg && dlg.firstElementChild, cs = $('vqCands');
         if (!box || dlg.style.display === 'none') return;
-        var cs = [].slice.call($('vqCands').querySelectorAll('.vq-cand'));
-        cs.forEach(function (c) { c.style.display = ''; });
-        for (var n = cs.length - 1; n >= 4 && box.scrollHeight > box.clientHeight + 1; n--) cs[n].style.display = 'none';
+        cs.style.maxHeight = '';
+        var over = box.scrollHeight - box.clientHeight;
+        if (over > 1) cs.style.maxHeight = Math.max(92, cs.clientHeight - over) + 'px';   // 最低でも2段は見せる
+        updSb();
     }
     window.addEventListener('resize', function () { setTimeout(fitCands, 50); });
 
@@ -480,9 +490,9 @@
                 '<input type="number" min="1" inputmode="numeric" class="vq-qty"><span class="vq-unit">台</span>' +
                 '<button type="button" class="vq-del">×</button>';
             row.querySelector('.vq-row-model').textContent = p.model + (p.haiban ? '（廃番）' : '');
-            var pr = priceOf(p.model), ps = document.createElement('span');
-            ps.className = 'vq-row-price';
-            ps.textContent = pr ? '定価 ' + yen(pr[1]) + '（税別）' : '定価は一覧にありません';
+            var pi = priceInfo(p.model), ps = document.createElement('span');
+            ps.className = 'vq-row-price' + (pi ? '' : ' vq-noprice');
+            ps.textContent = pi ? '定価 ' + yen(pi.pr[1]) + '（税別' + (pi.exact ? '' : '・基本仕様') + '）' : '定価：未掲載（担当者が確認します）';
             if (window.NN_PRICES) row.querySelector('.vq-row-model').appendChild(ps);   // 定価の一覧があるときだけ
             var url = urlOf(p.model);   // 製品ページへのリンク（品番一覧にページがあるときだけ）
             if (url) {
@@ -543,7 +553,7 @@
     var HEARD = [[/n\s*a\s*s\s*t\s*a?\s*r?\s*i?\s*n\s*t\s*e\s*r\s*[a-z]*\.?/gi, 'ナスタインターホン'], [/inter\s*(?:phone|fone|hon|ron)\.?/gi, 'インターホン'],
                  [/nasta/gi, 'ナスタ'], [/ナスタ?インター(?:ロン|フォン|ホン)?(?=\s*[2２通ツ])/g, 'ナスタインターホン'], [/ツー\s*ライト/g, 'ライト'],
                  [/ハイ[フコ]ン/g, '-'],[/(インター[ホフ]ォ?ン)\s*(通|ツー|つー|2)/g, 'インターホン2'], [/[ラダバマ]スタ(?=\s*(インター|ボックス|BOX|ポスト|宅配|の))/g, 'ナスタ'],
-                 [/茄子(?:田|た)/g, 'ナスタ'], [/(?:松田|マスタ|マツダ|那須田|なすた)(?=\s*(?:の)?\s*(?:インター|ボックス|BOX|ポスト|宅配))/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
+                 [/茄子(?:田|た)/g, 'ナスタ'], [/(?:プチ|ぷち|ブチ|プッチ)\s*(?:自宅|じたく|タク|たく|卓|拓|択|沢|託)/g, 'プチ宅'], [/(^|[\s、。,])(?:自宅|時宅|字宅)(?=$|[\s、。,]|の|を|ユニット|UNIT|unit|ボックス|宅配|[0-9０-９])/g, '$1プチ宅'], [/(?:松田|マスタ|マツダ|那須田|なすた)(?=\s*(?:の)?\s*(?:インター|ボックス|BOX|ポスト|宅配))/g, 'ナスタ'], [/ナスタボックス\s*(通|ツー)/g, 'ナスタボックス2']];
     function fixHeard(t) { HEARD.forEach(function (h) { t = t.replace(h[0], h[1]); }); return t; }
     var KB_MSG = 'キーボード右下のマイクボタンを押して話してください。話し終わったら、キーボードの外を押します。';
     function startListen() {
@@ -612,6 +622,14 @@
     window.vqMic = startListen;
     window.vqTyped = function () { lastPart = ''; renderCandidates(); };   // 手で書き換えたら全体から探す
     // 手で書き換えた欄は、そのあと話しても上書きしない
+    // キーボードを閉じたとき（文字の欄からカーソルが外れたとき）：聞きまちがいを欄の文字でも直す（「自宅」→「プチ宅」など）
+    document.addEventListener('DOMContentLoaded', function () {
+        var tx = $('vqText');
+        if (tx) tx.addEventListener('blur', function () {
+            var f = fixHeard(tx.value);
+            if (f !== tx.value) { tx.value = f; renderCandidates(); }
+        });
+    });
     window.vqManual = function (el) { el.dataset.manual = el.value ? '1' : ''; };
     // ほかの画面（後継品を調べる）から品番を足して、見積の画面を開く
     window.vqOpenWith = function (model) {
