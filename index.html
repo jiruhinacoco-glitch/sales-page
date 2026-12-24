@@ -156,6 +156,11 @@ body { font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", sans-
 .vq-cands::-webkit-scrollbar { display: none; }
 .vq-card { border: 1px solid #4a525e; border-radius: 8px; background: #2a313b; margin-bottom: 5px; overflow: hidden; }
 .vq-card.vq-open { border-color: #f0b429; }
+/* 廃番の印：赤地に白字で目立たせる。全部廃番の製品カードは枠も赤 */
+.nn-haiban-tag { display: inline-block; background: #e03131; color: #fff !important; font-size: 11px; font-weight: 900; line-height: 1.35; padding: 1px 6px; border-radius: 4px; margin-right: 5px; vertical-align: 1px; letter-spacing: 0.02em; }
+.vq-card.vq-card-haiban { border-color: #e03131; }
+.vq-card.vq-card-haiban.vq-open { border-color: #f0b429; }
+.vq-cand.vq-haiban { border-color: #e03131 !important; }
 .vq-card-head { display: flex; align-items: center; gap: 8px; width: 100%; background: transparent; border: 0; padding: 5px 8px 5px 5px; cursor: pointer; text-align: left; color: inherit; font: inherit; }
 .vq-card-img { flex: 0 0 auto; width: 64px; height: 48px; background: #fff; border-radius: 5px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .vq-card-img:empty { background: #3a424e; }
@@ -782,7 +787,7 @@ window.addEventListener("load", () => {
 <script src="prices.js?v=20261215z"></script>
 <script src="images.js?v=20261224b"></script>
 <script src="zumen.js?v=20261224a"></script>
-<script src="voice.js?v=20261224a"></script>
+<script src="voice.js?v=20261224b"></script>
 <script src="extra.js?v=20261223a"></script>
 <script>
 function showCallDialog() {

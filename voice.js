@@ -366,7 +366,14 @@
             }
             head.querySelector('.vq-card-name').textContent = cardName(g.name) || g.items[0].model;
             var one = g.items.length === 1;
-            head.querySelector('.vq-card-sub').textContent = one ? g.items[0].model + (g.items[0].haiban ? '（廃番）' : '') : g.items[0].model + ' ほか　品番' + g.items.length + '件';
+            head.querySelector('.vq-card-sub').textContent = one ? g.items[0].model : g.items[0].model + ' ほか　品番' + g.items.length + '件';
+            // 廃番は開かなくても分かるように、赤い「⚠廃番」の印を先頭に付ける（全部廃番／一部廃番で言い分ける）
+            var hb = g.items.filter(function (c) { return c.haiban; }).length;
+            if (hb) {
+                var all = hb === g.items.length;
+                head.querySelector('.vq-card-sub').insertBefore(haibanTag(all ? '廃番' : '廃番あり ' + hb + '件'), head.querySelector('.vq-card-sub').firstChild);
+                if (all) card.classList.add('vq-card-haiban');
+            }
             if (one) head.querySelector('.vq-card-arrow').textContent = '＋';
             var body = document.createElement('div');
             body.className = 'vq-card-body';
@@ -383,7 +390,8 @@
                     b.type = 'button'; b.className = 'vq-cand' + (c.haiban ? ' vq-haiban' : '');
                     b.innerHTML = '<span class="vq-cand-model"></span><span class="vq-cand-cat"></span>';
                     b.querySelector('.vq-cand-model').textContent = c.model;
-                    b.querySelector('.vq-cand-cat').textContent = (c.haiban ? '廃番 ' : '') + shortName(c.name);
+                    b.querySelector('.vq-cand-cat').textContent = shortName(c.name);
+                    if (c.haiban) b.querySelector('.vq-cand-model').insertBefore(haibanTag('廃番'), b.querySelector('.vq-cand-model').firstChild);
                     b.onclick = function () { addPicked(c.model, qty, c.haiban); };
                     grid.appendChild(b);
                 });
@@ -533,6 +541,13 @@
         ['vqCopy', 'vqSms', 'vqSmsAsk'].forEach(function (id) { $(id).disabled = !ok; $(id).style.opacity = ok ? '1' : '0.45'; });
     }
 
+    // 廃番の印（赤地に白字・⚠付き）
+    function haibanTag(t) {
+        var e = document.createElement('span');
+        e.className = 'nn-haiban-tag'; e.textContent = '⚠' + t;
+        return e;
+    }
+
     function renderPicked() {
         var box = $('vqPicked');
         box.innerHTML = '';
@@ -544,7 +559,8 @@
             row.innerHTML = '<span class="vq-row-no">' + (i + 1) + '</span><span class="vq-row-model"></span>' +
                 '<input type="number" min="1" inputmode="numeric" class="vq-qty"><span class="vq-unit">台</span>' +
                 '<button type="button" class="vq-del">×</button>';
-            row.querySelector('.vq-row-model').textContent = p.model + (p.haiban ? '（廃番）' : '');
+            row.querySelector('.vq-row-model').textContent = p.model;
+            if (p.haiban) row.querySelector('.vq-row-model').insertBefore(haibanTag('廃番'), row.querySelector('.vq-row-model').firstChild);
             var pi = priceInfo(p.model), ps = document.createElement('span');
             ps.className = 'vq-row-price' + (pi ? '' : ' vq-noprice');
             ps.textContent = pi ? '定価 ' + yen(pi.pr[1]) + '（税別' + (pi.exact ? '' : '・基本仕様') + '）' : '定価設定なし';
