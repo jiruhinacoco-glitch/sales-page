@@ -467,6 +467,22 @@
     // ---------- カタログ定価（prices.js：総合カタログから読み取った値。見積の目安） ----------
     function yen(n) { return '¥' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
     // 定価を探す。戻り値は { pr: [税込, 税別, …], exact: 品番そのものの定価か }。無ければ null
+    // 基本の品番のすぐ後ろにハイフン無しで付く記号が「色」か「左右勝手」だけか（＝基本の品番と同じ定価とみてよいか）。
+    // 英字なら何でもよいわけではない：錠の種類（K・PK・R など）は値段が変わる（定価表に 27,800円→52,800円 の例がある）。
+    // そのため、記号が色の一覧にあり、しかも製品名の中身（｜の後ろ）に色の名前があるとき／L・R で製品名に左勝手・右勝手とあるときだけ認める
+    var PCOL = ['BK', 'SK', 'W', 'WH', 'MWH', 'SV', 'S', 'ST', 'DB', 'BR', 'G', 'GS', 'LG', 'MLG', 'SG', 'CG', 'GK', 'RD', 'MG'];
+    var PCOLW = /ブラック|ホワイト|シルバー|ステンレス|ブロンズ|グレー|ブラウン|ガンメタ|レッド|ボルドー|アッシュ|ウッド|ゴールド|ベージュ|ネイビー|グリーン|ブルー|アイボリー/;
+    var OPT_OF = null;
+    function optOf(code) {
+        if (!OPT_OF) { OPT_OF = {}; HINBAN_LIST.forEach(function (r) { var i = (r[1] || '').indexOf('｜'); OPT_OF[r[0]] = i < 0 ? '' : r[1].slice(i + 1); }); }
+        return OPT_OF[code] || '';
+    }
+    function sameBase(code, rest) {
+        var t = rest.split('-')[0], opt = optOf(code);
+        if (PCOL.indexOf(t) >= 0 && PCOLW.test(opt)) return true;
+        if ((t === 'L' || t === 'R') && /左勝手|右勝手/.test(opt)) return true;
+        return false;
+    }
     function priceInfo(code) {
         var P = window.NN_PRICES;
         if (!P) return null;
@@ -477,6 +493,7 @@
             if (!p) continue;
             if (code.charAt(n) === '-') return { pr: p, exact: false };
             if (p[2] && /\d$/.test(k) && /^[A-Z]/.test(code.charAt(n))) return { pr: p, exact: false };   // 表の「-2」（2戸用の基本の錠）→ -2L・-2C など
+            if (/\d$/.test(k) && /^[A-Z]/.test(code.charAt(n)) && sameBase(code, code.slice(n))) return { pr: p, exact: false };   // 色・左右勝手の記号がハイフン無しで続く（-A02BK・-M3L-TBD など）
         }
         return null;
     }
